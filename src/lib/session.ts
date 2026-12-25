@@ -10,6 +10,8 @@ export type Wedding = {
   second_name: string;
   wedding_date: string | null;
   venue: string;
+  welcome_message: string;
+  photo_path: string | null;
   status: "draft" | "active" | "closed";
 };
 
@@ -32,9 +34,17 @@ export const getMyWedding = cache(async (): Promise<Wedding | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("weddings")
-    .select("id,slug,first_name,second_name,wedding_date,venue,status")
+    .select("id,slug,first_name,second_name,wedding_date,venue,welcome_message,photo_path,status")
     .limit(1)
     .maybeSingle<Wedding>();
   if (error) throw new Error(`Could not load the wedding: ${error.message}`);
   return data;
 });
+
+/** For pages that make sense only once a wedding exists. */
+export async function requireWedding(next: string) {
+  await requireUser(next);
+  const wedding = await getMyWedding();
+  if (!wedding) redirect("/dashboard");
+  return wedding;
+}

@@ -31,5 +31,13 @@ export async function proxy(request: NextRequest) {
 
 // Only pages that care about who is logged in. The landing page stays fast.
 export const config = {
-  matcher: ["/dashboard/:path*", "/login", "/signup", "/forgot-password", "/new-password", "/invite/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/login",
+    "/signup",
+    "/forgot-password",
+    "/new-password",
+    "/invite/:path*",
+    "/wedding/:path*",
+  ],
 };

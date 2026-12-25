@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
+import { CopyButton } from "@/components/copy-button";
 import { FormError, SubmitButton } from "@/components/form-parts";
+import { whatsappLink } from "@/lib/share";
 import { createPartnerLink, type InviteState } from "./actions";
 
 export function PartnerInvite() {
   const [state, action] = useActionState<InviteState>(createPartnerLink, {});
-  const [copied, setCopied] = useState(false);
 
   if (!state.link) {
     return (
@@ -16,35 +17,19 @@ export function PartnerInvite() {
       </form>
     );
   }
-
-  const link = state.link;
-  const message = `Let's manage our WedWish page together. Open this link to join: ${link}`;
   return (
     <div className="grid gap-3">
       <label className="grid gap-1.5 text-[15px] font-semibold">
         Link for your partner
-        <input readOnly value={link} className="field" onFocus={(event) => event.target.select()} />
+        <input readOnly value={state.link} className="field" onFocus={(event) => event.target.select()} />
       </label>
       <p className="text-[15px] text-soft">
         It works once, for 7 days. Send it only to your partner, because it gives full access.
       </p>
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          className="button button-main"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(link);
-              setCopied(true);
-            } catch {
-              setCopied(false); // the link stays visible, so it can be copied by hand
-            }
-          }}
-        >
-          {copied ? "Copied" : "Copy link"}
-        </button>
+        <CopyButton text={state.link} />
         <a
-          href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+          href={whatsappLink(`Let's manage our WedWish page together. Open this link to join: ${state.link}`)}
           target="_blank"
           rel="noopener noreferrer"
           className="button button-quiet"

@@ -7,6 +7,8 @@ type CoupleBannerProps = {
   date: string;
   venue: string;
   photo: string | null;
+  /** The guest page uses the names as its main heading and shows everything larger. */
+  large?: boolean;
 };
 
 function formatDate(value: string) {
@@ -18,9 +20,10 @@ function formatDate(value: string) {
 }
 
 /** The top of a wedding page: photo in a golden arch, names, date and venue. */
-export function CoupleBanner({ firstName, secondName, date, venue, photo }: CoupleBannerProps) {
+export function CoupleBanner({ firstName, secondName, date, venue, photo, large }: CoupleBannerProps) {
   const first = firstName.trim() || "Your name";
   const second = secondName.trim() || "Your name";
+  const Names = large ? "h1" : "p";
   const arch = "size-full rounded-[50%_50%_16px_16px/40%_40%_16px_16px]";
 
   return (
@@ -40,9 +43,11 @@ export function CoupleBanner({ firstName, secondName, date, venue, photo }: Coup
         className="absolute -bottom-[36%] -left-[11%] w-[min(46%,430px)] -rotate-[24deg]"
       />
       <div className="relative flex flex-col items-center justify-center gap-4 px-6 py-9 text-center sm:flex-row sm:gap-[clamp(22px,4vw,56px)] sm:text-left">
-        <div className="aspect-4/5 w-[clamp(120px,14vw,190px)] shrink-0 rounded-[50%_50%_22px_22px/40%_40%_22px_22px] bg-[linear-gradient(135deg,#fff0c4,#e0a040_40%,#ffe9b0_60%,#c9852f)] p-[7px] shadow-lift">
+        <div
+          className={`aspect-4/5 ${large ? "w-[clamp(170px,24vw,290px)]" : "w-[clamp(120px,14vw,190px)]"} shrink-0 rounded-[50%_50%_22px_22px/40%_40%_22px_22px] bg-[linear-gradient(135deg,#fff0c4,#e0a040_40%,#ffe9b0_60%,#c9852f)] p-[7px] shadow-lift`}
+        >
           {photo ? (
-            // The photo is a data URL from this browser, so next/image has nothing to optimise.
+            // The photo is already shrunk, so next/image has nothing to optimise.
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photo} alt={`${first} and ${second}`} className={`${arch} object-cover object-[50%_25%]`} />
           ) : (
@@ -55,9 +60,11 @@ export function CoupleBanner({ firstName, secondName, date, venue, photo }: Coup
           )}
         </div>
         <div className="grid min-w-0 justify-items-center gap-2 sm:justify-items-start">
-          <p className="py-1 font-script text-[clamp(38px,4.4vw,62px)] leading-none [overflow-wrap:anywhere] text-[#7a1a3d]">
+          <Names
+            className={`py-1 font-script font-normal ${large ? "text-[clamp(46px,7vw,92px)]" : "text-[clamp(38px,4.4vw,62px)]"} leading-none tracking-normal [overflow-wrap:anywhere] text-[#7a1a3d]`}
+          >
             {first} &amp; {second}
-          </p>
+          </Names>
           <p className="flex flex-wrap justify-center gap-x-5 gap-y-1 font-medium sm:justify-start">
             <span className="flex items-center gap-2">
               <CalendarIcon /> {formatDate(date)}

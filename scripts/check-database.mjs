@@ -44,6 +44,8 @@ async function makeCouple(name) {
 }
 
 const RERUN = "Run supabase/migrations/0001_core.sql in the Supabase SQL Editor, then try again.";
+const RERUN_PHOTOS = "Run supabase/migrations/0002_photos_and_publishing.sql in the Supabase SQL Editor, then try again.";
+const photos = [];
 try {
   const settings = await admin.from("settings").select("max_active_weddings,max_guests_per_wedding").maybeSingle();
   if (report("The tables exist", !settings.error && settings.data, RERUN)) {
@@ -70,11 +72,33 @@ try {
       ["weddings", "gifts", "guests", "reservations", "coupons", "payments"].map((table) => visitor.from(table).select("*").limit(1)),
     );
     report("Visitors cannot read any table", open.every(({ error }) => error), RERUN);
+
+    // The smallest thing that counts as a JPEG here: only the first bytes matter.
+    const picture = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: "image/jpeg" });
+    const path = `${a.id}/${randomUUID()}.jpg`;
+    const saved = await admin.storage.from("photos").upload(path, picture, { contentType: "image/jpeg" });
+    if (!saved.error) photos.push(path);
+    const viewed = saved.error ? null : await fetch(visitor.storage.from("photos").getPublicUrl(path).data.publicUrl);
+    report("Photos can be saved and viewed", Boolean(viewed?.ok), RERUN_PHOTOS);
+
+    const sneaky = `${a.id}/${randomUUID()}.jpg`;
+    const refused = await b.client.storage.from("photos").upload(sneaky, picture, { contentType: "image/jpeg" });
+    if (!refused.error) photos.push(sneaky);
+    report("Only our server can add photos", Boolean(refused.error), RERUN_PHOTOS);
+
+    const publish = await a.client.rpc("publish_with_coupon", { p_user: users[0], p_code: "ALOK24" });
+    const wrongCode = await admin.rpc("publish_with_coupon", { p_user: users[0], p_code: "NOT-A-COUPON" });
+    report(
+      "Publishing works only through our server, with a real coupon",
+      Boolean(publish.error) && ["coupon_not_valid", "no_space"].includes(wrongCode.error?.message),
+      RERUN_PHOTOS,
+    );
   }
 } catch (error) {
   report(error.message, false, "Send Claude a screenshot of this message.");
 } finally {
   const leftovers = [];
+  if (photos.length) leftovers.push((await admin.storage.from("photos").remove(photos)).error);
   if (weddings.length) leftovers.push((await admin.from("weddings").delete().in("id", weddings)).error);
   for (const id of users) leftovers.push((await admin.auth.admin.deleteUser(id)).error);
   const problem = leftovers.find(Boolean);

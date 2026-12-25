@@ -1,8 +1,14 @@
+import Link from "next/link";
 import { CoupleBanner } from "@/components/couple-banner";
-import { createClient } from "@/lib/supabase/server";
+import { rupees } from "@/lib/gifts";
+import { photoUrl } from "@/lib/photo-url";
 import { getMyWedding, requireUser } from "@/lib/session";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { CreateWeddingForm } from "./create-wedding-form";
 import { PartnerInvite } from "./partner-invite";
+import { PublishForm } from "./publish-form";
+import { ShareCard } from "./share-card";
 
 export default async function DashboardPage() {
   await requireUser();
@@ -23,8 +29,14 @@ export default async function DashboardPage() {
   }
 
   const supabase = await createClient();
-  const { count, error } = await supabase.from("wedding_hosts").select("user_id", { count: "exact", head: true });
-  if (error) throw new Error(`Could not load the hosts: ${error.message}`);
+  const [hosts, gifts, settings] = await Promise.all([
+    supabase.from("wedding_hosts").select("user_id", { count: "exact", head: true }),
+    supabase.from("gifts").select("id", { count: "exact", head: true }),
+    createAdminClient().from("settings").select("wedding_price").single<{ wedding_price: number }>(),
+  ]);
+  const problem = hosts.error ?? gifts.error ?? settings.error;
+  if (problem || !settings.data) throw new Error(`Could not load the dashboard: ${problem?.message}`);
+  const giftCount = gifts.count ?? 0;
 
   return (
     <div className="grid gap-7">
@@ -37,13 +49,38 @@ export default async function DashboardPage() {
           secondName={wedding.second_name}
           date={wedding.wedding_date ?? ""}
           venue={wedding.venue}
-          photo={null}
+          photo={photoUrl(wedding.photo_path)}
         />
       </div>
+
+      {wedding.status === "active" && <ShareCard wedding={wedding} />}
+
       <div className="grid gap-6 md:grid-cols-2">
-        <section className="grid content-start gap-3 rounded-3xl bg-card p-6 shadow-soft">
+        {wedding.status === "draft" && (
+          <section className="grid content-start gap-3 rounded-3xl bg-honey p-6 sm:p-8">
+            <h2 className="text-[22px]">Open your page to guests</h2>
+            <p>
+              Your page is a draft, so only you can see it. Publishing costs {rupees(settings.data.wedding_price)} once.
+              Online payment is not open yet, so you need a coupon for now.
+            </p>
+            <PublishForm />
+            <a href={`/wedding/${wedding.slug}`} className="justify-self-start font-semibold text-wine underline">
+              See how guests will see it
+            </a>
+          </section>
+        )}
+        <section className="grid content-start justify-items-start gap-3 rounded-3xl bg-card p-6 shadow-soft sm:p-8">
+          <h2 className="text-[22px]">{giftCount === 1 ? "1 gift" : `${giftCount} gifts`} on your wishlist</h2>
+          <p className="text-soft">
+            {giftCount === 0 ? "Add gifts so your guests have something to choose from." : "Add more, or change a gift."}
+          </p>
+          <Link href={giftCount === 0 ? "/dashboard/gifts/new" : "/dashboard/gifts"} className="button button-main">
+            {giftCount === 0 ? "Add a gift" : "Open the wishlist"}
+          </Link>
+        </section>
+        <section className="grid content-start gap-3 rounded-3xl bg-card p-6 shadow-soft sm:p-8">
           <h2 className="text-[22px]">Manage it together</h2>
-          {(count ?? 0) >= 2 ? (
+          {(hosts.count ?? 0) >= 2 ? (
             <p>You both have access to this wedding.</p>
           ) : (
             <>
@@ -51,10 +88,6 @@ export default async function DashboardPage() {
               <PartnerInvite />
             </>
           )}
-        </section>
-        <section className="grid content-start gap-3 rounded-3xl bg-honey p-6">
-          <h2 className="text-[22px]">Your wedding page is saved as a draft</h2>
-          <p>Only you can see it. Next you will be able to add your photo and gifts, then share it with guests.</p>
         </section>
       </div>
     </div>

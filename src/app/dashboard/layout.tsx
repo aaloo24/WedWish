@@ -4,10 +4,13 @@ import type { ReactNode } from "react";
 import { logOut } from "@/app/(auth)/actions";
 import { SubmitButton } from "@/components/form-parts";
 import { Logo } from "@/components/icons";
+import { getMyWedding } from "@/lib/session";
+import { DashboardNav } from "./dashboard-nav";
 
 export const metadata: Metadata = { title: "Your wedding", robots: { index: false } };
 
-export default function DashboardLayout({ children }: { children: ReactNode }) {
+export default async function DashboardLayout({ children }: { children: ReactNode }) {
+  const wedding = await getMyWedding();
   return (
     <>
       <header className="gutter border-b border-line bg-[#fff4ed]">
@@ -19,6 +22,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <SubmitButton className="button-quiet">Log out</SubmitButton>
           </form>
         </div>
+        {wedding && (
+          <div className="mx-auto max-w-[1240px] pb-2">
+            <DashboardNav />
+          </div>
+        )}
       </header>
       <main className="gutter pt-9 pb-20">
         <div className="mx-auto max-w-[1240px]">{children}</div>
