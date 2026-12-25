@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CoupleBanner } from "@/components/couple-banner";
-import { rupees } from "@/lib/gifts";
+import { ACTIVE_STATUSES, rupees } from "@/lib/gifts";
 import { photoUrl } from "@/lib/photo-url";
 import { getMyWedding, requireUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -29,13 +29,17 @@ export default async function DashboardPage() {
   }
 
   const supabase = await createClient();
-  const [hosts, gifts, settings] = await Promise.all([
+  const [hosts, gifts, bookings, pledges, cash, settings] = await Promise.all([
     supabase.from("wedding_hosts").select("user_id", { count: "exact", head: true }),
-    supabase.from("gifts").select("id", { count: "exact", head: true }),
+    supabase.from("gifts").select("id", { count: "exact", head: true }).is("archived_at", null),
+    supabase.from("reservations").select("id", { count: "exact", head: true }).in("status", ACTIVE_STATUSES),
+    supabase.from("pledges").select("id", { count: "exact", head: true }).eq("status", "claimed"),
+    supabase.from("cash_gifts").select("id", { count: "exact", head: true }).eq("status", "claimed"),
     createAdminClient().from("settings").select("wedding_price").single<{ wedding_price: number }>(),
   ]);
-  const problem = hosts.error ?? gifts.error ?? settings.error;
+  const problem = hosts.error ?? gifts.error ?? bookings.error ?? pledges.error ?? cash.error ?? settings.error;
   if (problem || !settings.data) throw new Error(`Could not load the dashboard: ${problem?.message}`);
+  const toConfirm = (pledges.count ?? 0) + (cash.count ?? 0);
   const giftCount = gifts.count ?? 0;
 
   return (
@@ -78,6 +82,28 @@ export default async function DashboardPage() {
             {giftCount === 0 ? "Add a gift" : "Open the wishlist"}
           </Link>
         </section>
+        {wedding.status === "active" && (
+          <section className="grid content-start justify-items-start gap-3 rounded-3xl bg-pink p-6 sm:p-8">
+            <h2 className="text-[22px]">
+              {bookings.count === 1 ? "1 gift" : `${bookings.count ?? 0} gifts`} reserved by guests
+            </h2>
+            <p>See who is giving what, and give a guest more time if they need it.</p>
+            <Link href="/dashboard/reservations" className="button button-main">
+              Open reservations
+            </Link>
+          </section>
+        )}
+        {wedding.status === "active" && (
+          <section className="grid content-start justify-items-start gap-3 rounded-3xl bg-peach p-6 sm:p-8">
+            <h2 className="text-[22px]">
+              {toConfirm === 0 ? "Group and cash gifts" : `${toConfirm} ${toConfirm === 1 ? "payment" : "payments"} to confirm`}
+            </h2>
+            <p>{toConfirm === 0 ? "Follow your group gifts and confirm the money guests send you." : "Guests say they have paid. Check your bank, then confirm."}</p>
+            <Link href="/dashboard/money" className="button button-main">
+              Open group and cash gifts
+            </Link>
+          </section>
+        )}
         <section className="grid content-start gap-3 rounded-3xl bg-card p-6 shadow-soft sm:p-8">
           <h2 className="text-[22px]">Manage it together</h2>
           {(hosts.count ?? 0) >= 2 ? (

@@ -6,11 +6,13 @@ import { SubmitButton } from "@/components/form-parts";
 import { Logo } from "@/components/icons";
 import { getMyWedding } from "@/lib/session";
 import { DashboardNav } from "./dashboard-nav";
+import { loadLatest } from "./notifications/load";
 
 export const metadata: Metadata = { title: "Your wedding", robots: { index: false } };
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const wedding = await getMyWedding();
+  const latest = wedding ? await loadLatest() : null;
   return (
     <>
       <header className="gutter border-b border-line bg-[#fff4ed]">
@@ -22,9 +24,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
             <SubmitButton className="button-quiet">Log out</SubmitButton>
           </form>
         </div>
-        {wedding && (
+        {latest && (
           <div className="mx-auto max-w-[1240px] pb-2">
-            <DashboardNav />
+            <DashboardNav initial={latest} />
           </div>
         )}
       </header>

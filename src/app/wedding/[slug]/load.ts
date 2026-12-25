@@ -1,7 +1,8 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { GIFT_COLUMNS, type Gift } from "@/lib/gifts";
+import { ACTIVE_STATUSES, GIFT_COLUMNS, type Gift, type GuestGift } from "@/lib/gifts";
+import { ACTIVE_PLEDGES, canJoin, type GroupProgress } from "@/lib/groups";
 import { getMyWedding, getUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -14,6 +15,7 @@ type GuestWedding = {
   venue: string;
   welcome_message: string;
   photo_path: string | null;
+  reservation_days: number;
   status: "draft" | "active" | "closed";
 };
 
@@ -25,7 +27,7 @@ export const loadWedding = cache(async (slug: string) => {
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) notFound();
   const { data: wedding, error } = await createAdminClient()
     .from("weddings")
-    .select("id,slug,first_name,second_name,wedding_date,venue,welcome_message,photo_path,status")
+    .select("id,slug,first_name,second_name,wedding_date,venue,welcome_message,photo_path,reservation_days,status")
     .eq("slug", slug)
     .maybeSingle<GuestWedding>();
   if (error) throw new Error(`Could not load the wedding page: ${error.message}`);
@@ -37,13 +39,68 @@ export const loadWedding = cache(async (slug: string) => {
   return wedding;
 });
 
-export async function loadGifts(weddingId: string): Promise<Gift[]> {
+/** Where guests send money. Load this only for guests whose email is confirmed, and never on the public page. */
+export async function loadUpi(weddingId: string) {
   const { data, error } = await createAdminClient()
-    .from("gifts")
-    .select(GIFT_COLUMNS)
-    .eq("wedding_id", weddingId)
-    .order("created_at", { ascending: true })
-    .returns<Gift[]>();
+    .from("weddings")
+    .select("upi_id,upi_name")
+    .eq("id", weddingId)
+    .single<{ upi_id: string | null; upi_name: string | null }>();
+  if (error) throw new Error(`Could not load the payment details: ${error.message}`);
+  return data.upi_id ? { id: data.upi_id, name: data.upi_name } : null;
+}
+
+export async function loadGroups(weddingId: string) {
+  const { data, error } = await createAdminClient().rpc("group_progress", { p_wedding: weddingId });
+  if (error) throw new Error(`Could not load the group gifts: ${error.message}`);
+  return new Map((data as GroupProgress[]).map((group) => [group.gift_id, group]));
+}
+
+/** The wishlist for one guest. Names of other guests are never loaded, so they cannot leak into the page. */
+export async function loadGifts(weddingId: string, guestId: string | null): Promise<GuestGift[]> {
+  const admin = createAdminClient();
+  const [gifts, bookings, groups, pledges, upi] = await Promise.all([
+    admin
+      .from("gifts")
+      .select(GIFT_COLUMNS)
+      .eq("wedding_id", weddingId)
+      .is("archived_at", null)
+      .order("created_at", { ascending: true })
+      .returns<Gift[]>(),
+    admin
+      .from("reservations")
+      .select("gift_id,guest_id,status,expires_at")
+      .eq("wedding_id", weddingId)
+      .in("status", ACTIVE_STATUSES)
+      .returns<{ gift_id: string; guest_id: string; status: string; expires_at: string | null }[]>(),
+    loadGroups(weddingId),
+    guestId
+      ? admin.from("pledges").select("group_id").eq("guest_id", guestId).in("status", ACTIVE_PLEDGES).returns<{ group_id: string }[]>()
+      : { data: [], error: null },
+    loadUpi(weddingId),
+  ]);
+  const error = gifts.error ?? bookings.error ?? pledges.error;
   if (error) throw new Error(`Could not load the gifts: ${error.message}`);
-  return data;
+
+  const now = Date.now();
+  const holders = new Map(
+    (bookings.data ?? [])
+      // A reservation past its time no longer counts, even before the timer has cleared it.
+      .filter(({ status, expires_at }) => status !== "reserved" || !expires_at || Date.parse(expires_at) > now)
+      .map(({ gift_id, guest_id }) => [gift_id, guest_id]),
+  );
+  const joined = new Set((pledges.data ?? []).map(({ group_id }) => group_id));
+  return (gifts.data ?? []).flatMap((gift): GuestGift[] => {
+    // Without a UPI ID there is nowhere to send a cash gift.
+    if (gift.kind === "cash") return upi ? [{ ...gift, state: "free" }] : [];
+    if (gift.kind === "group") {
+      const progress = groups.get(gift.id);
+      if (!progress || progress.status === "cancelled") return [];
+      const { group_id, target, pledged, status, closes_at } = progress;
+      const state = joined.has(group_id) ? "yours" : canJoin(progress) ? "free" : "taken";
+      return [{ ...gift, state, group: { target, pledged, status, closes_at } }];
+    }
+    const holder = holders.get(gift.id);
+    return [{ ...gift, state: !holder ? "free" : holder === guestId ? "yours" : "taken" }];
+  });
 }

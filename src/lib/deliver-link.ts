@@ -3,6 +3,9 @@ import { siteUrl } from "@/lib/env";
 
 export type LinkKind = "signup" | "recovery";
 
+/** The link that proves a guest's email and finishes their reservation. */
+export const guestLink = (slug: string, token: string) => `${siteUrl()}/wedding/${slug}/confirm?token=${token}`;
+
 /**
  * Hands a private link to the person who asked for it.
  *

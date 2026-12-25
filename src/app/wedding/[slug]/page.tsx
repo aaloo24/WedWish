@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CoupleBanner } from "@/components/couple-banner";
 import { Logo, PinIcon } from "@/components/icons";
+import { getGuest } from "@/lib/guest-session";
 import { photoUrl } from "@/lib/photo-url";
 import { GiftList } from "./gift-list";
 import { loadGifts, loadWedding } from "./load";
@@ -21,11 +22,13 @@ export async function generateMetadata({ params }: PageProps<"/wedding/[slug]">)
 
 export default async function WeddingPage({ params }: PageProps<"/wedding/[slug]">) {
   const wedding = await loadWedding((await params).slug);
-  const gifts = await loadGifts(wedding.id);
+  const guest = await getGuest(wedding.id);
+  const gifts = await loadGifts(wedding.id, guest?.id ?? null);
+  const isOpen = wedding.status === "active";
 
   return (
     <>
-      {wedding.status !== "active" && (
+      {!isOpen && (
         <p className="gutter bg-plum py-3 text-center font-medium text-white">
           Only you can see this page until you publish it.{" "}
           <Link href="/dashboard" className="underline">
@@ -63,11 +66,20 @@ export default async function WeddingPage({ params }: PageProps<"/wedding/[slug]
         )}
         <section className="gutter py-[clamp(36px,5vw,64px)]">
           <div className="mx-auto grid max-w-[1240px] gap-6">
-            <div className="grid gap-2">
-              <h2 className="text-[clamp(28px,3.6vw,42px)]">Our wishlist</h2>
-              <p className="text-lg text-soft">Things that will help us build our new home.</p>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="grid gap-2">
+                <h2 className="text-[clamp(28px,3.6vw,42px)]">Our wishlist</h2>
+                <p className="text-lg text-soft">
+                  Things that will help us build our new home. Only we see who gives what.
+                </p>
+              </div>
+              {isOpen && (
+                <Link href={`/wedding/${wedding.slug}/my-gifts`} className="button button-quiet">
+                  My gifts
+                </Link>
+              )}
             </div>
-            <GiftList gifts={gifts} />
+            <GiftList gifts={gifts} slug={wedding.slug} isOpen={isOpen} />
           </div>
         </section>
       </main>

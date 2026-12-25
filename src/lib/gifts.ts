@@ -1,3 +1,5 @@
+import type { GroupStatus } from "@/lib/groups";
+
 export const CATEGORIES = [
   "Kitchen",
   "Electronics",
@@ -28,3 +30,20 @@ export type Gift = {
 export const GIFT_COLUMNS = "id,kind,title,description,category,priority,price,product_url,image_path";
 
 export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
+
+/** What a guest may know about a gift. It never says who is giving it, only whether it is them. */
+export type GuestGift = Gift & {
+  state: "free" | "taken" | "yours";
+  group?: { target: number; pledged: number; status: GroupStatus; closes_at: string | null };
+};
+
+export type ReservationStatus = "reserved" | "purchased" | "received" | "cancelled" | "expired";
+export const ACTIVE_STATUSES: ReservationStatus[] = ["reserved", "purchased", "received"];
+
+/** "less than a day", "1 day" or "5 days" until a moment in the future. */
+export function timeLeft(until: string) {
+  const exact = (new Date(until).getTime() - Date.now()) / 86_400_000;
+  if (exact < 1) return "less than a day";
+  const days = Math.round(exact);
+  return days === 1 ? "1 day" : `${days} days`;
+}

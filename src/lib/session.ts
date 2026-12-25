@@ -12,6 +12,9 @@ export type Wedding = {
   venue: string;
   welcome_message: string;
   photo_path: string | null;
+  reservation_days: number;
+  upi_id: string | null;
+  upi_name: string | null;
   status: "draft" | "active" | "closed";
 };
 
@@ -34,7 +37,7 @@ export const getMyWedding = cache(async (): Promise<Wedding | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("weddings")
-    .select("id,slug,first_name,second_name,wedding_date,venue,welcome_message,photo_path,status")
+    .select("id,slug,first_name,second_name,wedding_date,venue,welcome_message,photo_path,reservation_days,upi_id,upi_name,status")
     .limit(1)
     .maybeSingle<Wedding>();
   if (error) throw new Error(`Could not load the wedding: ${error.message}`);

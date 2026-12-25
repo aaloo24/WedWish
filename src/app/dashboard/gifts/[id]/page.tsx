@@ -12,7 +12,7 @@ export default async function EditGiftPage({ params }: PageProps<"/dashboard/gif
   if (!z.uuid().safeParse(id).success) notFound();
   await requireWedding(`/dashboard/gifts/${id}`);
   const supabase = await createClient();
-  const { data: gift, error } = await supabase.from("gifts").select(GIFT_COLUMNS).eq("id", id).maybeSingle<Gift>();
+  const { data: gift, error } = await supabase.from("gifts").select(GIFT_COLUMNS).eq("id", id).is("archived_at", null).maybeSingle<Gift>();
   if (error) throw new Error(`Could not load the gift: ${error.message}`);
   if (!gift) notFound();
 

@@ -45,6 +45,9 @@ const giftRule = z.object({
   description: z.string().trim().max(1000, "Keep the note under 1,000 letters."),
 });
 
+/** A cash gift has no price, shop or category. */
+const cashRule = giftRule.pick({ title: true, description: true });
+
 const MESSAGES: Record<string, string> = {
   gift_limit_reached: "You have reached 200 gifts. Remove one to add another.",
   group_has_pledges: "Guests have already pledged towards this gift, so its price cannot change.",
@@ -58,25 +61,26 @@ export async function saveGift(giftId: string | null, _: GiftFormState, form: Fo
   const values = Object.fromEntries(
     FIELDS.map((name) => [name, String(form.get(name) ?? "").replaceAll("\r\n", "\n")]),
   );
-  const input = giftRule.safeParse(values);
-  if (!input.success) return { error: input.error.issues[0]?.message ?? GENERAL, values };
-
   const supabase = await createClient();
   const hasImage = form.get("image") instanceof File;
   let newImage: string | null = null;
   let oldImage: string | null = null;
   try {
+    let kind = ["group", "cash"].includes(values.kind) ? values.kind : "single";
     if (giftId) {
       // The privacy rules return nothing when the gift belongs to someone else.
       const { data, error } = await supabase
         .from("gifts")
-        .select("image_path")
+        .select("image_path,kind")
         .eq("id", giftId)
-        .maybeSingle<{ image_path: string | null }>();
+        .maybeSingle<{ image_path: string | null; kind: string }>();
       if (error) throw error;
       if (!data) return { error: MESSAGES.gift_not_found, values };
       oldImage = data.image_path;
+      kind = data.kind; // how a gift is given never changes later
     }
+    const input = (kind === "cash" ? cashRule : giftRule).safeParse(values);
+    if (!input.success) return { error: input.error.issues[0]?.message ?? GENERAL, values };
     if (hasImage) {
       if (await tooManyTries("photo", user.id, 120)) return { error: "Too many uploads. Please wait an hour.", values };
       newImage = await savePhoto(wedding.id, form.get("image"));
@@ -87,7 +91,7 @@ export async function saveGift(giftId: string | null, _: GiftFormState, form: Fo
       ? await supabase.from("gifts").update(details).eq("id", giftId)
       : await supabase
           .from("gifts")
-          .insert({ ...details, wedding_id: wedding.id, kind: values.kind === "group" ? "group" : "single" });
+          .insert({ ...details, wedding_id: wedding.id, kind });
     if (error) {
       const known = MESSAGES[error.message];
       if (!known) throw error;

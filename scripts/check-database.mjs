@@ -45,6 +45,8 @@ async function makeCouple(name) {
 
 const RERUN = "Run supabase/migrations/0001_core.sql in the Supabase SQL Editor, then try again.";
 const RERUN_PHOTOS = "Run supabase/migrations/0002_photos_and_publishing.sql in the Supabase SQL Editor, then try again.";
+const RERUN_RESERVE = "Run supabase/migrations/0003_reservations.sql in the Supabase SQL Editor, then try again.";
+const RERUN_MONEY = "Run supabase/migrations/0004_group_and_cash_gifts.sql in the Supabase SQL Editor, then try again.";
 const photos = [];
 try {
   const settings = await admin.from("settings").select("max_active_weddings,max_guests_per_wedding").maybeSingle();
@@ -92,6 +94,40 @@ try {
       "Publishing works only through our server, with a real coupon",
       Boolean(publish.error) && ["coupon_not_valid", "no_space"].includes(wrongCode.error?.message),
       RERUN_PHOTOS,
+    );
+
+    const closed = await admin.rpc("create_guest_link", { p_wedding: a.id, p_email: "guest@example.com", p_name: "Guest" });
+    const blocked = await a.client.rpc("create_guest_link", { p_wedding: a.id, p_email: "guest@example.com" });
+    report(
+      "Guest reservations are set up, and only our server can start one",
+      closed.error?.message === "wedding_not_open" && Boolean(blocked.error),
+      RERUN_RESERVE,
+    );
+    const clock = await admin.rpc("reservation_clock_is_on");
+    report(
+      "The 10-minute timer for reservations is on",
+      clock.data === true,
+      "In Supabase, open Integrations and turn on Cron. Then run this line in the SQL Editor:\n" +
+        "      select cron.schedule('wedwish-reservations', '*/10 * * * *', 'select private.run_reservation_clock()');",
+    );
+
+    const group = await a.client.from("gifts").insert({ wedding_id: a.id, title: "Test fridge", price: 45000, kind: "group" });
+    const mine = await a.client.rpc("group_progress", { p_wedding: a.id });
+    const theirs = await b.client.rpc("group_progress", { p_wedding: a.id });
+    report(
+      "Group gifts are set up, and each couple sees only their own",
+      !group.error && mine.data?.length === 1 && mine.data[0].target === 45000 && theirs.data?.length === 0,
+      RERUN_MONEY,
+    );
+    const upi = await a.client.from("weddings").update({ upi_id: "check@example", upi_name: "Check" }).eq("id", a.id);
+    const payment = { p_wedding: a.id, p_session: "none", p_gift: a.id, p_amount: 1, p_note: "" };
+    const asServer = await admin.rpc("record_cash_gift", payment);
+    const asCouple = await a.client.rpc("record_cash_gift", payment);
+    const forgedPayment = await a.client.from("pledges").update({ status: "paid" }).eq("wedding_id", a.id);
+    report(
+      "A UPI ID can be saved, and nobody can invent a payment",
+      !upi.error && asServer.error?.message === "not_signed_in" && Boolean(asCouple.error) && Boolean(forgedPayment.error),
+      RERUN_MONEY,
     );
   }
 } catch (error) {

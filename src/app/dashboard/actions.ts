@@ -63,12 +63,17 @@ export type SaveState = { error?: string; saved?: boolean; values?: Record<strin
 
 const detailsRule = weddingRule.extend({
   welcome_message: z.string().trim().max(1000, "Keep the welcome message under 1,000 letters."),
+  reservation_days: z.coerce
+    .number("Enter how many days to hold a gift.")
+    .int("Enter whole days.")
+    .min(1, "Hold gifts for at least 1 day.")
+    .max(60, "Hold gifts for up to 60 days."),
 });
 
 export async function saveWedding(_: SaveState, form: FormData): Promise<SaveState> {
   const wedding = await requireWedding("/dashboard/wedding");
   const values = Object.fromEntries(
-    ["first_name", "second_name", "wedding_date", "venue", "welcome_message"].map((name) => [
+    ["first_name", "second_name", "wedding_date", "venue", "welcome_message", "reservation_days"].map((name) => [
       name,
       // Browsers send line breaks as two characters.
       String(form.get(name) ?? "").replaceAll("\r\n", "\n"),
@@ -84,6 +89,34 @@ export async function saveWedding(_: SaveState, form: FormData): Promise<SaveSta
     .eq("id", wedding.id);
   if (error) {
     console.error("Save wedding failed", error);
+    return { error: GENERAL, values };
+  }
+  revalidatePath("/dashboard", "layout");
+  return { saved: true, values };
+}
+
+const upiRule = z
+  .object({
+    upi_id: z
+      .string()
+      .trim()
+      .regex(/^([A-Za-z0-9._-]{2,100}@[A-Za-z0-9.-]{2,64})?$/, "Enter a full UPI ID, like priya@okhdfcbank."),
+    upi_name: z.string().trim().max(80, "Keep the name under 80 letters."),
+  })
+  .refine(({ upi_id, upi_name }) => !upi_id || upi_name, "Enter the name on that account, so guests can check it.");
+
+export async function saveUpi(_: SaveState, form: FormData): Promise<SaveState> {
+  const wedding = await requireWedding("/dashboard/wedding");
+  const values = { upi_id: String(form.get("upi_id") ?? ""), upi_name: String(form.get("upi_name") ?? "") };
+  const input = upiRule.safeParse(values);
+  if (!input.success) return { error: input.error.issues[0]?.message ?? GENERAL, values };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("weddings")
+    .update({ upi_id: input.data.upi_id || null, upi_name: input.data.upi_name || null })
+    .eq("id", wedding.id);
+  if (error) {
+    console.error("Save UPI failed", error);
     return { error: GENERAL, values };
   }
   revalidatePath("/dashboard", "layout");

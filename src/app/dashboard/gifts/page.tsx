@@ -10,6 +10,7 @@ export default async function GiftsPage() {
   const { data, error } = await supabase
     .from("gifts")
     .select(GIFT_COLUMNS)
+    .is("archived_at", null)
     .order("created_at", { ascending: false })
     .returns<Gift[]>();
   if (error) throw new Error(`Could not load the gifts: ${error.message}`);
@@ -46,9 +47,9 @@ export default async function GiftsPage() {
                 <GiftPicture path={gift.image_path} title={gift.title} />
                 <span className="grid gap-1 p-4">
                   <span className="text-[17px] font-semibold [overflow-wrap:anywhere]">{gift.title}</span>
-                  <span className="font-semibold">{rupees(gift.price ?? 0)}</span>
+                  <span className="font-semibold">{gift.price === null ? "Any amount" : rupees(gift.price)}</span>
                   <span className="text-[15px] text-soft">
-                    {gift.kind === "group" ? "Group gift" : PRIORITIES[gift.priority]}
+                    {gift.kind === "group" ? "Group gift" : gift.kind === "cash" ? "Cash gift" : PRIORITIES[gift.priority]}
                   </span>
                 </span>
               </Link>

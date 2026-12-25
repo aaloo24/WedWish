@@ -7,12 +7,14 @@ import { PhotoInput } from "@/components/photo-input";
 import { CATEGORIES, PRIORITIES, type Gift } from "@/lib/gifts";
 import { saveGift, type GiftFormState } from "./actions";
 
-const KINDS = { single: "One guest gives it", group: "Guests give it together" };
+const KINDS = { single: "One guest gives it", group: "Guests give it together", cash: "Cash gift by UPI" };
 const CATEGORY_OPTIONS = Object.fromEntries(CATEGORIES.map((name) => [name, name]));
 
 export function GiftForm({ gift, image }: { gift?: Gift; image?: string | null }) {
   const [state, action] = useActionState<GiftFormState, FormData>(saveGift.bind(null, gift?.id ?? null), {});
   const [photo, setPhoto] = useState<Blob | null>(null);
+  const [kind, setKind] = useState<Gift["kind"]>(gift?.kind ?? "single");
+  const isCash = kind === "cash";
   const value = (name: keyof Gift, fallback = "") => state.values?.[name] ?? String(gift?.[name] ?? fallback);
 
   return (
@@ -29,35 +31,54 @@ export function GiftForm({ gift, image }: { gift?: Gift; image?: string | null }
         current={image ?? null}
         onChange={setPhoto}
       />
-      <Field label="Gift name" name="title" required maxLength={120} defaultValue={value("title")} />
+      <Field label="Gift name" name="title" required maxLength={120} defaultValue={value("title")} placeholder={isCash ? "Honeymoon fund" : undefined} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Price in rupees" name="price" required inputMode="numeric" maxLength={14} defaultValue={value("price")} />
         {gift ? (
           <div className="grid content-start gap-1.5 text-[15px] font-semibold">
             How guests give it
-            <span className="py-3 text-base font-normal">{gift.kind === "group" ? KINDS.group : KINDS.single}</span>
+            <span className="py-3 text-base font-normal">{KINDS[gift.kind]}</span>
           </div>
         ) : (
-          <Select label="How guests give it" name="kind" options={KINDS} defaultValue={value("kind", "single")} />
+          <Select
+            label="How guests give it"
+            name="kind"
+            options={KINDS}
+            defaultValue={value("kind", "single")}
+            onChange={(event) => setKind(event.target.value as Gift["kind"])}
+          />
         )}
-        <Select label="Category" name="category" options={CATEGORY_OPTIONS} defaultValue={value("category", "Kitchen")} />
-        <Select label="How much you want it" name="priority" options={PRIORITIES} defaultValue={value("priority", "preferred")} />
+        {!isCash && (
+          <Field label="Price in rupees" name="price" required inputMode="numeric" maxLength={14} defaultValue={value("price")} />
+        )}
+        {!isCash && (
+          <>
+            <Select label="Category" name="category" options={CATEGORY_OPTIONS} defaultValue={value("category", "Kitchen")} />
+            <Select label="How much you want it" name="priority" options={PRIORITIES} defaultValue={value("priority", "preferred")} />
+          </>
+        )}
       </div>
-      <Field
-        label="Shop link (optional)"
-        name="product_url"
-        inputMode="url"
-        maxLength={2000}
-        defaultValue={value("product_url")}
-        hint="From Amazon, Flipkart or any other shop."
-      />
+      {isCash ? (
+        <p className="rounded-xl bg-honey px-4 py-3 text-[15px]">
+          Guests choose any amount and pay your UPI ID directly. Guests see this gift once your UPI ID is saved on the Wedding
+          page tab.
+        </p>
+      ) : (
+        <Field
+          label="Shop link (optional)"
+          name="product_url"
+          inputMode="url"
+          maxLength={2000}
+          defaultValue={value("product_url")}
+          hint="From Amazon, Flipkart or any other shop."
+        />
+      )}
       <TextArea
         label="Note for guests (optional)"
         name="description"
         rows={3}
         maxLength={1000}
         defaultValue={value("description")}
-        hint="A colour or size you would like, for example."
+        hint={isCash ? "Tell guests what the money is for." : "A colour or size you would like, for example."}
       />
       <FormError>{state.error}</FormError>
       <div className="flex flex-wrap gap-3">
