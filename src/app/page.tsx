@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { CouplePreview } from "@/components/couple-preview";
 import { GiftScene } from "@/components/gift-scene";
 import { CheckIcon } from "@/components/icons";
@@ -68,9 +69,9 @@ export default function HomePage() {
                 <a href="#preview" className="button button-main">
                   Try it with your photo
                 </a>
-                <a href="#how" className="button button-quiet">
-                  How it works
-                </a>
+                <Link href="/signup" className="button button-quiet">
+                  Create your page
+                </Link>
               </div>
               <p className="text-[15px] font-medium text-[#7a3f3a]">Tap the gift box to open it.</p>
             </div>
@@ -129,9 +130,9 @@ export default function HomePage() {
                 you create your page.
               </p>
             </div>
-            <a href="#preview" className="button button-honey">
-              Try it with your photo
-            </a>
+            <Link href="/signup" className="button button-honey">
+              Create your page
+            </Link>
           </div>
         </section>
       </main>

@@ -47,6 +47,15 @@ export function SiteHeader() {
               {label}
             </Link>
           ))}
+          <Link
+            href="/login"
+            className="flex min-h-11 items-center rounded-xl px-4 font-medium hover:bg-[#ffe6db]"
+          >
+            Log in
+          </Link>
+          <Link href="/signup" className="button button-main mt-2 md:mt-0 md:ml-2">
+            Create your page
+          </Link>
         </nav>
       </div>
     </header>

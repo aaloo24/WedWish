@@ -67,3 +67,10 @@ function subscribe(listener: () => void) {
 }
 
 export const useCouplePreview = () => useSyncExternalStore(subscribe, read, () => SAMPLE);
+
+/** What the visitor typed, or null when they have not tried the preview. */
+export function getSavedPreview(): CouplePreview | null {
+  const saved = read();
+  const isSample = (["firstName", "secondName", "date", "venue"] as const).every((key) => saved[key] === SAMPLE[key]);
+  return isSample ? null : saved;
+}

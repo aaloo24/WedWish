@@ -24,7 +24,7 @@ export function CoupleBanner({ firstName, secondName, date, venue, photo }: Coup
   const arch = "size-full rounded-[50%_50%_16px_16px/40%_40%_16px_16px]";
 
   return (
-    <div className="relative overflow-hidden bg-[radial-gradient(70%_90%_at_80%_20%,#ffedc4,rgb(255_237_196/0)),linear-gradient(120deg,#fbc3c8,#ffd6bf_60%,#ffe2b0)]">
+    <div className="relative overflow-clip bg-[radial-gradient(70%_90%_at_80%_20%,#ffedc4,rgb(255_237_196/0)),linear-gradient(120deg,#fbc3c8,#ffd6bf_60%,#ffe2b0)]">
       <Image
         src="/art/flora.webp"
         alt=""
@@ -48,7 +48,7 @@ export function CoupleBanner({ firstName, secondName, date, venue, photo }: Coup
           ) : (
             <div
               aria-hidden="true"
-              className={`${arch} grid place-items-center bg-[linear-gradient(180deg,#fff6ee,#ffe1d6)] font-script text-5xl text-wine`}
+              className={`${arch} grid place-items-center bg-[linear-gradient(180deg,#fff6ee,#ffe1d6)] font-script text-[30px] whitespace-nowrap sm:text-[40px] text-wine`}
             >
               {first[0]} &amp; {second[0]}
             </div>
