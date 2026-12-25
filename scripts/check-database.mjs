@@ -49,6 +49,7 @@ const RERUN_RESERVE = "Run supabase/migrations/0003_reservations.sql in the Supa
 const RERUN_MONEY = "Run supabase/migrations/0004_group_and_cash_gifts.sql in the Supabase SQL Editor, then try again.";
 const RERUN_IDEAS = "Run supabase/migrations/0005_gift_ideas_and_numbers.sql in the Supabase SQL Editor, then try again.";
 const RERUN_PRIVACY = "Run supabase/migrations/0006_privacy_and_thanks.sql in the Supabase SQL Editor, then try again.";
+const RERUN_EMAIL = "Run supabase/migrations/0007_email_and_speed.sql in the Supabase SQL Editor, then try again.";
 const photos = [];
 try {
   const settings = await admin.from("settings").select("max_active_weddings,max_guests_per_wedding").maybeSingle();
@@ -149,6 +150,9 @@ try {
     const peek = await a.client.from("page_locks").select("password_hash");
     const guestList = await a.client.rpc("guest_list", { p_wedding: a.id });
     report("Page passwords are kept secret, and the guest list works", !lock.error && Boolean(peek.error) && !guestList.error, RERUN_PRIVACY);
+    const page = await admin.rpc("open_page", { p_slug: "no-such-page" });
+    const peekEmails = await a.client.rpc("take_emails", { p_most: 1 });
+    report("Emails to guests are set up, and only our server can read them", !page.error && Boolean(peekEmails.error), RERUN_EMAIL);
     const byCouple = await a.client.rpc("delete_wedding", { p_user: users[1] });
     const byServer = await admin.rpc("delete_wedding", { p_user: users[1] });
     const left = await admin.from("weddings").select("id").in("id", weddings);

@@ -30,3 +30,6 @@ test-results/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Private copies of the data (npm run backup)
+backups/

@@ -18,7 +18,7 @@ export function GroupSection({ gift, slug, couple, guest }: GroupSectionProps) {
       {gift.state === "free" ? (
         <>
           <p>
-            Choose your share. When the group reaches {rupees(target)}, come back to My gifts and pay the couple by UPI.
+            Choose your share. When the group reaches {rupees(target)}, we email you, and you pay the couple by UPI.
             {closes_at && status === "open" && ` Guests can join until ${dayInIndia(closes_at)}.`} Only {couple} see how much
             each guest gives.
           </p>

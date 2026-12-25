@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { EmailError } from "@/lib/email/send";
 import { confirmLink, deliverLink } from "@/lib/deliver-link";
 import { tooManyTries } from "@/lib/rate-limit";
 import { safePath } from "@/lib/safe-path";
@@ -50,8 +51,18 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
       throw error;
     }
     const link = confirmLink(data.properties.hashed_token, "signup", safePath(form.get("next")));
-    return { email, sent: await deliverLink(link) };
+    return {
+      email,
+      sent: await deliverLink(link, {
+        to: email,
+        subject: "Confirm your WedWish account",
+        title: "Welcome to WedWish",
+        text: "Press the button to confirm your email and start your wedding page.",
+        button: "Confirm my email",
+      }),
+    };
   } catch (error) {
+    if (error instanceof EmailError) return { error: error.message, email };
     console.error("Sign up failed", error);
     return { error: GENERAL, email };
   }
@@ -97,8 +108,18 @@ export async function sendResetLink(_: AuthState, form: FormData): Promise<AuthS
     if (error?.code === "user_not_found") return { email: email.data, sent: {} };
     if (error) throw error;
     const link = confirmLink(data.properties.hashed_token, "recovery", "/new-password");
-    return { email: email.data, sent: await deliverLink(link) };
+    return {
+      email: email.data,
+      sent: await deliverLink(link, {
+        to: email.data,
+        subject: "Choose a new WedWish password",
+        title: "Choose a new password",
+        text: "Press the button to choose a new password for your WedWish account.",
+        button: "Choose a new password",
+      }),
+    };
   } catch (error) {
+    if (error instanceof EmailError) return { error: error.message, email: typed };
     console.error("Password reset failed", error);
     return { error: GENERAL, email: typed };
   }

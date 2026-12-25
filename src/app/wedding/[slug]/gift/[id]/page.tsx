@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { GiftPicture } from "@/components/gift-picture";
 import { rupees } from "@/lib/gifts";
-import { getGuest } from "@/lib/guest-session";
+import { getGuest } from "@/lib/open-page";
 import { GuestShell } from "../../guest-shell";
 import { loadGifts, loadWedding } from "../../load";
 import { CashSection } from "./cash-section";
@@ -17,7 +17,7 @@ export default async function ReservePage({ params, searchParams }: PageProps<"/
   const { amount } = await searchParams;
   const wedding = await loadWedding(slug);
   if (wedding.status !== "active") redirect(`/wedding/${slug}`);
-  const guest = await getGuest(wedding.id);
+  const guest = await getGuest(wedding.slug);
   const gifts = await loadGifts(wedding.id, guest?.id ?? null);
   const gift = gifts.find((item) => item.id === id);
   if (!gift) notFound();

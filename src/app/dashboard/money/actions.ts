@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { sendUpdatesSoon } from "@/lib/email/updates";
 import { requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,6 +25,7 @@ async function run(name: string, details: Record<string, unknown>): Promise<Mone
   await requireUser("/dashboard/money");
   const supabase = await createClient();
   const { error } = await supabase.rpc(name, details);
+  sendUpdatesSoon();
   revalidatePath("/dashboard", "layout");
   if (!error) return {};
   if (!MESSAGES[error.message]) console.error(`${name} failed`, error);

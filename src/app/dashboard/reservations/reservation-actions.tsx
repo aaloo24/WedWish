@@ -23,7 +23,7 @@ export function ReservationActions({ id, status, guest, days }: ReservationActio
       {asking && status !== "received" ? (
         <>
           <p className="text-[15px] font-medium [overflow-wrap:anywhere]">
-            Make this gift available again? {guest} is not told automatically, so please let them know.
+            Make this gift available again? {guest} gets an email about it.
           </p>
           <div className="flex flex-wrap gap-2">
             {press("release", "Yes, free this gift", "button-main")}

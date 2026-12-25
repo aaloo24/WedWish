@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CoupleBanner } from "@/components/couple-banner";
 import { Logo, PinIcon } from "@/components/icons";
-import { getGuest } from "@/lib/guest-session";
+import { getGuest } from "@/lib/open-page";
 import { photoUrl } from "@/lib/photo-url";
 import { GiftList } from "./gift-list";
 import { loadGifts, loadWedding } from "./load";
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/wedding/[slug]">)
 
 export default async function WeddingPage({ params }: PageProps<"/wedding/[slug]">) {
   const wedding = await loadWedding((await params).slug);
-  const guest = await getGuest(wedding.id);
+  const guest = await getGuest(wedding.slug);
   const gifts = await loadGifts(wedding.id, guest?.id ?? null);
   const isOpen = wedding.status === "active";
 

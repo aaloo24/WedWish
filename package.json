@@ -13,6 +13,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "check:supabase": "node --env-file=.env.local scripts/check-setup.mjs",
     "check:database": "node --env-file=.env.local scripts/check-database.mjs",
+    "backup": "node --env-file=.env.local scripts/backup.mjs",
+    "test:load": "node scripts/load-test.mjs",
     "check:email": "node --env-file=.env.local scripts/check-email.mjs"
   },
   "dependencies": {
@@ -22,6 +24,7 @@
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",
     "next": "16.5.3",
+    "nodemailer": "10.6.6",
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -32,6 +35,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "26.6.12",
+    "@types/nodemailer": "8.0.2",
     "@types/qrcode": "1.5.6",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

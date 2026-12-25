@@ -22,6 +22,8 @@ function pageFor(kind: string) {
   return kind.startsWith("group") || kind === "money_claimed" ? "/dashboard/money" : "/dashboard/reservations";
 }
 const CHECK_EVERY = 30_000;
+/** A forgotten open tab stops asking, because every question uses up free hosting. */
+const REST_AFTER = 10 * 60_000;
 
 export function DashboardNav({ initial }: { initial: Latest }) {
   const path = usePathname();
@@ -39,8 +41,9 @@ export function DashboardNav({ initial }: { initial: Latest }) {
   // Look for new notifications while this tab is on screen, and again as soon as it returns.
   useEffect(() => {
     let checking = false;
+    let lastUsed = Date.now();
     async function check() {
-      if (checking || document.hidden) return;
+      if (checking || document.hidden || Date.now() - lastUsed > REST_AFTER) return;
       checking = true;
       try {
         const response = await fetch("/dashboard/notifications/latest", { cache: "no-store" });
@@ -57,11 +60,24 @@ export function DashboardNav({ initial }: { initial: Latest }) {
         checking = false;
       }
     }
+    function used() {
+      const rested = Date.now() - lastUsed > REST_AFTER;
+      lastUsed = Date.now();
+      if (rested) check();
+    }
+    function returned() {
+      used();
+      check();
+    }
     const timer = setInterval(check, CHECK_EVERY);
-    document.addEventListener("visibilitychange", check);
+    document.addEventListener("visibilitychange", returned);
+    window.addEventListener("pointermove", used, { passive: true });
+    window.addEventListener("keydown", used);
     return () => {
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", check);
+      document.removeEventListener("visibilitychange", returned);
+      window.removeEventListener("pointermove", used);
+      window.removeEventListener("keydown", used);
     };
   }, [router]);
 

@@ -20,7 +20,7 @@ export function ThanksForm({ id, name, due, thanked, note }: ThanksFormProps) {
           rows={3}
           maxLength={500}
           defaultValue={state.note ?? note}
-          hint="They see it in My gifts on your wedding page."
+          hint="They get it by email, and see it in My gifts on your wedding page."
         />
         <FormError>{state.error}</FormError>
         <div className="flex flex-wrap gap-3">

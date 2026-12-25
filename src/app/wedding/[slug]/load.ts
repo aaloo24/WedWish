@@ -3,36 +3,17 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { ACTIVE_STATUSES, GIFT_COLUMNS, type Gift, type GuestGift } from "@/lib/gifts";
 import { ACTIVE_PLEDGES, canJoin, type GroupProgress } from "@/lib/groups";
-import { getGuest } from "@/lib/guest-session";
-import { getLock, hasDoorPass } from "@/lib/page-lock";
+import { openPage } from "@/lib/open-page";
+import { hasDoorPass } from "@/lib/page-lock";
 import { getMyWedding, getUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-type GuestWedding = {
-  id: string;
-  slug: string;
-  first_name: string;
-  second_name: string;
-  wedding_date: string | null;
-  venue: string;
-  welcome_message: string;
-  photo_path: string | null;
-  reservation_days: number;
-  status: "draft" | "active" | "closed";
-};
-
 /**
- * A wedding, before deciding who may see it. This uses the secret key, so list only
- * columns that are safe for everyone. A draft is found only by its own couple.
+ * A wedding, before deciding who may see it. A draft is found only by its own couple.
  */
 export const findWedding = cache(async (slug: string) => {
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) notFound();
-  const { data: wedding, error } = await createAdminClient()
-    .from("weddings")
-    .select("id,slug,first_name,second_name,wedding_date,venue,welcome_message,photo_path,reservation_days,status")
-    .eq("slug", slug)
-    .maybeSingle<GuestWedding>();
-  if (error) throw new Error(`Could not load the wedding page: ${error.message}`);
+  const wedding = (await openPage(slug))?.wedding;
   if (!wedding) notFound();
   if (wedding.status === "draft" && !(await isOwn(wedding.id))) notFound();
   return wedding;
@@ -44,8 +25,8 @@ const isOwn = async (weddingId: string) => Boolean(await getUser()) && (await ge
 export const stoppedBy = cache(async (slug: string): Promise<"closed" | "password" | null> => {
   const wedding = await findWedding(slug);
   if (wedding.status === "closed") return (await isOwn(wedding.id)) ? null : "closed";
-  const lock = await getLock(wedding.id);
-  if (!lock || (await hasDoorPass(lock)) || (await getGuest(wedding.id)) || (await isOwn(wedding.id))) return null;
+  const { lock = null, guest = null } = (await openPage(slug)) ?? {};
+  if (!lock || guest || (await hasDoorPass(lock)) || (await isOwn(wedding.id))) return null;
   return "password";
 });
 

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/form-parts";
 import { GiftPicture } from "@/components/gift-picture";
 import { rupees, timeLeft, type Gift, type ReservationStatus } from "@/lib/gifts";
-import { getGuest } from "@/lib/guest-session";
+import { getGuest } from "@/lib/open-page";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { leave } from "../actions";
 import { GuestShell } from "../guest-shell";
@@ -39,7 +39,7 @@ export default async function MyGiftsPage({ params, searchParams }: PageProps<"/
   const { result } = await searchParams;
   const wedding = await loadWedding(slug);
   if (wedding.status !== "active") redirect(`/wedding/${slug}`);
-  const guest = await getGuest(wedding.id);
+  const guest = await getGuest(wedding.slug);
   const names = `${wedding.first_name} & ${wedding.second_name}`;
 
   if (!guest) {

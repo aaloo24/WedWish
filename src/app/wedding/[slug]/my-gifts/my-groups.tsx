@@ -45,7 +45,7 @@ export function MyGroup({ pledge, slug, couple, upi }: MyGroupProps) {
           )}
           {status === "pledged" && group.status === "open" && (
             <p>
-              You pay nothing yet. Come back here when the group reaches {rupees(group.target)}.
+              You pay nothing yet. We email you when the group reaches {rupees(group.target)}.
               {group.closes_at && ` Guests can join until ${dayInIndia(group.closes_at)}.`}
             </p>
           )}

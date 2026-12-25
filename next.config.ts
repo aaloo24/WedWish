@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
 
-const READY_MADE_PAGES = "/((?!dashboard|login|signup|forgot-password|new-password|auth|invite|wedding).*)";
+const READY_MADE_PAGES = "/((?!dashboard|login|signup|forgot-password|new-password|auth|invite|wedding|api).*)";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Netlify knows the site's real address, including your own domain later. Elsewhere .env.local says it.
+  env: { NEXT_PUBLIC_SITE_URL: (process.env.NETLIFY && process.env.URL) || process.env.NEXT_PUBLIC_SITE_URL || "" },
   poweredByHeader: false,
   // Photos are shrunk in the browser first; this leaves room for one.
   experimental: { serverActions: { bodySizeLimit: "2mb" } },

@@ -1,6 +1,6 @@
 // WedWish email check. Run it with:
-//   node --env-file=.env.local scripts/check-email.mjs
-// It sends one test email from your address to itself. It never prints your password.
+//   npm run check:email
+// It sends one test email to EMAIL_FROM. It never prints your password.
 import net from 'node:net';
 import tls from 'node:tls';
 
@@ -66,15 +66,26 @@ pass('Secure connection to the mail server');
 
 expect(await send('EHLO wedwish.local'), 250, 'Mail server hello', 'Run the test again in a minute.');
 const login = await send('AUTH PLAIN ' + Buffer.from(`\0${user}\0${password}`).toString('base64'));
-expect(login, 235, 'Sign-in', 'Check SMTP_USER, and paste a new app password from myaccount.google.com/apppasswords.');
+if (login.code === 535 && host !== 'smtp.gmail.com') {
+  stop(`The mail service refused the sign-in for ${user}`, 'Copy the login and the SMTP key again from the mail service, with no spaces. Your normal password will not work.');
+}
+if (login.code === 535) {
+  stop(`Google refused the sign-in for ${user}`, [
+    'Make a new app password while logged in as exactly this address.',
+    '      1. Open https://myaccount.google.com/apppasswords and check the account picture at the top right.',
+    '      2. Create one, copy the 16 letters, and paste them after SMTP_PASSWORD= in .env.local.',
+    '      3. Save the file, then run this check again.',
+  ].join('\n'));
+}
+expect(login, 235, 'Sign-in', 'Run the test again in a minute.');
 pass('Mail server accepts your sign-in');
 
-expect(await send(`MAIL FROM:<${from}>`), 250, 'Sender address', 'EMAIL_FROM should be the same as SMTP_USER.');
-expect(await send(`RCPT TO:<${user}>`), 250, 'Recipient address', 'Check SMTP_USER.');
+expect(await send(`MAIL FROM:<${from}>`), 250, 'Sender address', 'EMAIL_FROM should be an address your mail service has confirmed as yours. For Gmail, use the same as SMTP_USER.');
+expect(await send(`RCPT TO:<${from}>`), 250, 'Recipient address', 'Check EMAIL_FROM.');
 expect(await send('DATA'), 354, 'Sending', 'Run the test again in a minute.');
 const message = [
   `From: WedWish <${from}>`,
-  `To: <${user}>`,
+  `To: <${from}>`,
   'Subject: WedWish email test',
   `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
   `Message-ID: <${Date.now()}.wedwish@${from.split('@')[1]}>`,
@@ -88,5 +99,5 @@ const message = [
 expect(await send(message), 250, 'Sending', 'Your account may have reached its daily limit. Try again tomorrow.');
 socket.write('QUIT\r\n');
 pass('Test email sent');
-console.log(`\nAll good. Check the inbox of ${user}, and the Spam folder too.`);
+console.log(`\nAll good. Check the inbox of ${from}, and the Spam folder too.`);
 process.exit(0);

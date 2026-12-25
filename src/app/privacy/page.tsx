@@ -27,7 +27,7 @@ const SECTIONS = [
   {
     title: "Companies that help us run WedWish",
     points: [
-      "Supabase stores the database and photos. Netlify runs the website. An email service delivers our links. They handle your details for us, and keep short technical records, such as internet addresses, to run their services safely.",
+      "Supabase stores the database and photos. Netlify runs the website. Google's Gmail delivers our emails. They handle your details for us, and keep short technical records, such as internet addresses, to run their services safely.",
     ],
   },
   {

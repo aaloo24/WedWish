@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { siteUrl } from "@/lib/env";
+import { sendUpdatesSoon } from "@/lib/email/updates";
 import { setLock } from "@/lib/page-lock";
 import { PhotoError, removeAllPhotos, removePhoto, savePhoto } from "@/lib/photo-store";
 import { tooManyTries } from "@/lib/rate-limit";
@@ -120,6 +121,7 @@ export async function saveUpi(_: SaveState, form: FormData): Promise<SaveState> 
     console.error("Save UPI failed", error);
     return { error: GENERAL, values };
   }
+  sendUpdatesSoon();
   revalidatePath("/dashboard", "layout");
   return { saved: true, values };
 }

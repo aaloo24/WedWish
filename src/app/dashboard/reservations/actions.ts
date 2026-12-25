@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { sendUpdatesSoon } from "@/lib/email/updates";
 import { requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,6 +15,7 @@ export async function manageReservation(id: string, _: ManageState, form: FormDa
   if (!ACTIONS.includes(action)) return { error: "Choose what to do." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("manage_reservation", { p_reservation: id, p_action: action });
+  sendUpdatesSoon();
   revalidatePath("/dashboard", "layout");
   if (!error) return {};
   if (error.message === "reservation_ended" || error.message === "reservation_not_found") {

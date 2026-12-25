@@ -3,8 +3,7 @@ export function LinkSent({ email, shownLink, action }: { email?: string; shownLi
     return (
       <div role="status" className="grid gap-4">
         <p>
-          Email is not connected yet, so your link is shown here. This happens only while WedWish runs on your own
-          computer.
+          On your own computer, the link is shown here. The online site sends it by email instead.
         </p>
         <a href={shownLink} className="button button-main">
           {action}

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { sendUpdatesSoon } from "@/lib/email/updates";
 import { requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,6 +23,7 @@ export async function thankGuest(id: string, _: ThanksState, form: FormData): Pr
     console.error("Thank guest failed", error);
     return { error: GENERAL, note };
   }
+  sendUpdatesSoon();
   revalidatePath("/dashboard", "layout");
   return {};
 }

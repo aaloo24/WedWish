@@ -1,23 +1,30 @@
 import "server-only";
+import { sendEmail } from "@/lib/email/send";
 import { siteUrl } from "@/lib/env";
 
 export type LinkKind = "signup" | "recovery";
 
-/** The link that proves a guest's email and finishes their reservation. */
+/** The link that proves a guest's email and finishes their gift. */
 export const guestLink = (slug: string, token: string) => `${siteUrl()}/wedding/${slug}/confirm?token=${token}`;
 
+type LinkEmail = { to: string; subject: string; title: string; text: string; button: string; from?: string };
+
 /**
- * Hands a private link to the person who asked for it.
+ * Sends a private link to the person who asked for it.
  *
- * Email is not connected yet. While the app runs on your own computer
- * (npm run dev), the link is returned so the page can show it. A published
- * site must never do that: anyone could then confirm someone else's email.
+ * On your own computer (npm run dev), the link is returned so the page can show it.
+ * A published site must never do that: anyone could then confirm someone else's email.
  */
-export async function deliverLink(link: string): Promise<{ shownLink?: string }> {
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("Email sending is not connected yet, so links cannot be delivered.");
-  }
-  return { shownLink: link };
+export async function deliverLink(link: string, email: LinkEmail): Promise<{ shownLink?: string }> {
+  if (process.env.NODE_ENV !== "production") return { shownLink: link };
+  const { text, button, ...rest } = email;
+  await sendEmail({
+    ...rest,
+    paragraphs: [text],
+    button: { label: button, link },
+    footer: "If you did not ask for this, you can ignore it. Nothing happens until the link is used. Please do not forward it.",
+  });
+  return {};
 }
 
 export function confirmLink(tokenHash: string, type: LinkKind, next: string) {

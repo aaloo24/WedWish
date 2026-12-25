@@ -21,7 +21,7 @@ export function PledgeActions({ id, status, collecting }: { id: string; status: 
   return (
     <form action={action} className="grid gap-2">
       <FormError>{state.error}</FormError>
-      {asking && <p className="text-[15px] font-medium">Remove this pledge? The guest is not told automatically.</p>}
+      {asking && <p className="text-[15px] font-medium">Remove this pledge? The guest gets an email asking them not to pay.</p>}
       <div className="flex flex-wrap gap-2 sm:justify-end">
         {status === "claimed" && <Press value="received" label="Money received" look="button-main" pending={pending} />}
         {status === "claimed" && <Press value="not_received" label="Not received" pending={pending} />}
@@ -70,8 +70,8 @@ export function GroupActions({ id, status, closesOn, pledged, full, anyone }: Gr
         <form action={action} className="grid gap-3 rounded-2xl bg-[#ffeee4] p-4">
           <p className="font-medium">
             {asking === "accept"
-              ? `Accept ${pledged}? No more guests can join, and the guests in this group can pay you.`
-              : "Cancel this group gift? Its pledges end, and guests no longer see it on your page."}
+              ? `Accept ${pledged}? No more guests can join, and the guests in this group get an email to pay you.`
+              : "Cancel this group gift? Its pledges end, the group gets an email, and guests no longer see it on your page."}
           </p>
           <FormError>{state.error}</FormError>
           <div className="flex flex-wrap gap-2">

@@ -5,8 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { rupees, type GuestGift } from "@/lib/gifts";
 import { readAmount } from "@/lib/upi";
+import { EmailError } from "@/lib/email/send";
+import { sendUpdatesSoon } from "@/lib/email/updates";
 import { deliverLink, guestLink } from "@/lib/deliver-link";
-import { forgetGuest, getGuest, guestSession, rememberGuest } from "@/lib/guest-session";
+import { forgetGuest, guestSession, rememberGuest } from "@/lib/guest-session";
+import { getGuest } from "@/lib/open-page";
 import { getLock, giveDoorPass, opensLock } from "@/lib/page-lock";
 import { tooManyTries } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -101,8 +104,20 @@ export async function askToReserve(slug: string, giftId: string, _: GuestState, 
       if (MESSAGES[error.message]) return { error: MESSAGES[error.message], values };
       throw error;
     }
-    return { values: { email: input.data.email }, sent: await deliverLink(guestLink(slug, token)) };
+    const couple = `${wedding.first_name} and ${wedding.second_name}`;
+    return {
+      values: { email: input.data.email },
+      sent: await deliverLink(guestLink(slug, token), {
+        to: input.data.email,
+        from: `${couple} on WedWish`,
+        subject: `One more step for your gift to ${couple}`,
+        title: `Hello ${input.data.name}, one more step`,
+        text: `Press the button to confirm your email and finish choosing your gift for ${couple}. The link works once, for one day.`,
+        button: "Confirm my gift",
+      }),
+    };
   } catch (error) {
+    if (error instanceof EmailError) return { error: error.message, values };
     console.error("Guest link failed", error);
     return { error: GENERAL, values };
   }
@@ -127,8 +142,20 @@ export async function askForMyGifts(slug: string, _: GuestState, form: FormData)
     }
     // The same answer whether or not we know this email.
     if (!token) return { values: { email: email.data }, sent: {} };
-    return { values: { email: email.data }, sent: await deliverLink(guestLink(slug, token)) };
+    const couple = `${wedding.first_name} and ${wedding.second_name}`;
+    return {
+      values: { email: email.data },
+      sent: await deliverLink(guestLink(slug, token), {
+        to: email.data,
+        from: `${couple} on WedWish`,
+        subject: `Your gifts for ${couple}`,
+        title: "Open your gifts",
+        text: `Press the button to see the gifts you chose for ${couple}. The link works once, for one day.`,
+        button: "Open My gifts",
+      }),
+    };
   } catch (error) {
+    if (error instanceof EmailError) return { error: error.message, values };
     console.error("My gifts link failed", error);
     return { error: GENERAL, values };
   }
@@ -155,6 +182,7 @@ export async function openGuestLink(slug: string, token: string): Promise<GuestS
     console.error("Guest link could not be opened", error);
     return { error: GENERAL };
   }
+  sendUpdatesSoon(); // this pledge may have completed a group
   revalidatePath(`/wedding/${slug}`, "layout");
   redirect(`/wedding/${slug}/${next}`);
 }
@@ -202,7 +230,7 @@ async function guestStep(
   values?: GuestState["values"],
 ): Promise<GuestState> {
   const wedding = await loadWedding(slug);
-  const guest = await getGuest(wedding.id);
+  const guest = await getGuest(slug);
   if (!guest) redirect(`/wedding/${slug}/my-gifts`);
   try {
     // Each step notifies the couple, so nobody may repeat it without end.
@@ -220,6 +248,7 @@ async function guestStep(
     console.error(`${name} failed`, error);
     return { error: GENERAL, values };
   }
+  sendUpdatesSoon();
   revalidatePath(`/wedding/${slug}`, "layout");
   redirect(`/wedding/${slug}/my-gifts?result=${result}`);
 }
