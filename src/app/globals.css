@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-serif: "Fraunces Variable", Georgia, serif;
+  --font-script: "Great Vibes", "Fraunces Variable", cursive;
+
+  --color-ink: #4a1a2c;
+  --color-soft: #7d5560;
+  --color-plum: #6d1435;
+  --color-wine: #8c1d45;
+  --color-rose: #d8547a;
+  --color-pink: #f9cdd0;
+  --color-peach: #ffd6b8;
+  --color-honey: #ffe2a4;
+  --color-sun: #f0b24a;
+  --color-canvas: #fff3ec;
+  --color-card: #fffaf6;
+  --color-line: #f3d5c8;
+
+  --shadow-soft: 0 14px 40px -18px rgb(170 70 80 / 0.38);
+  --shadow-lift: 0 34px 70px -34px rgb(150 60 60 / 0.6);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+    scroll-padding-top: 84px;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-serif font-medium tracking-[-0.01em] text-balance;
+    line-height: 1.1;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-sun);
+    outline-offset: 3px;
+  }
+}
+
+@utility gutter {
+  padding-inline: max(5vw, 16px);
+}
+
+@utility button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    filter 0.2s;
+  &:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+  }
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+@utility button-main {
+  color: #fff;
+  background: linear-gradient(135deg, #c93f69, #8c1d45);
+  box-shadow:
+    0 12px 26px -12px rgb(150 30 75 / 0.75),
+    inset 0 1px 0 rgb(255 255 255 / 0.28);
+}
+
+@utility button-quiet {
+  color: var(--color-wine);
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1.5px #efc3bb;
+}
+
+@utility button-honey {
+  color: #5b2a12;
+  background: linear-gradient(135deg, #ffe3a0, #f6b95c);
+  box-shadow:
+    0 12px 26px -14px rgb(200 120 30 / 0.8),
+    inset 0 1px 0 #fff6dc;
+}
+
+@utility field {
+  width: 100%;
+  min-height: 50px;
+  padding: 11px 15px;
+  border: 1.5px solid #c98d80;
+  border-radius: 13px;
+  background: #fffdfb;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
