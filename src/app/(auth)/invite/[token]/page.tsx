@@ -5,7 +5,7 @@ import { getUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AcceptForm } from "./accept-form";
 
-export const metadata: Metadata = { title: "Join your wedding", referrer: "no-referrer", robots: { index: false } };
+export const metadata: Metadata = { title: "Join your wedding", referrer: "same-origin", robots: { index: false } };
 
 /** The names on an invite, only for someone who holds a link that still works. */
 async function findInvite(token: string) {

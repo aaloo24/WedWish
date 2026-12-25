@@ -32,9 +32,14 @@ export default async function GiftsPage() {
             Start with something for your new home. You need its name and price; a picture and a shop link help guests
             choose.
           </p>
-          <Link href="/dashboard/gifts/new" className="button button-main">
-            Add a gift
-          </Link>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link href="/dashboard/gifts/new" className="button button-main">
+              Add a gift
+            </Link>
+            <Link href="/dashboard/ideas" className="button button-quiet">
+              Get gift ideas
+            </Link>
+          </div>
         </div>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
@@ -44,7 +49,7 @@ export default async function GiftsPage() {
                 href={`/dashboard/gifts/${gift.id}`}
                 className="flex h-full flex-col overflow-hidden rounded-[20px] bg-card shadow-soft transition-transform hover:-translate-y-1"
               >
-                <GiftPicture path={gift.image_path} title={gift.title} />
+                <GiftPicture gift={gift} />
                 <span className="grid gap-1 p-4">
                   <span className="text-[17px] font-semibold [overflow-wrap:anywhere]">{gift.title}</span>
                   <span className="font-semibold">{gift.price === null ? "Any amount" : rupees(gift.price)}</span>

@@ -1,8 +1,10 @@
 import "server-only";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { ACTIVE_STATUSES, GIFT_COLUMNS, type Gift, type GuestGift } from "@/lib/gifts";
 import { ACTIVE_PLEDGES, canJoin, type GroupProgress } from "@/lib/groups";
+import { getGuest } from "@/lib/guest-session";
+import { getLock, hasDoorPass } from "@/lib/page-lock";
 import { getMyWedding, getUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -20,10 +22,10 @@ type GuestWedding = {
 };
 
 /**
- * A wedding page as guests may see it. This uses the secret key, so list only
- * columns that are safe for everyone. An unpublished page opens only for its own couple.
+ * A wedding, before deciding who may see it. This uses the secret key, so list only
+ * columns that are safe for everyone. A draft is found only by its own couple.
  */
-export const loadWedding = cache(async (slug: string) => {
+export const findWedding = cache(async (slug: string) => {
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) notFound();
   const { data: wedding, error } = await createAdminClient()
     .from("weddings")
@@ -32,10 +34,25 @@ export const loadWedding = cache(async (slug: string) => {
     .maybeSingle<GuestWedding>();
   if (error) throw new Error(`Could not load the wedding page: ${error.message}`);
   if (!wedding) notFound();
-  if (wedding.status !== "active") {
-    const own = (await getUser()) && (await getMyWedding());
-    if (!own || own.id !== wedding.id) notFound();
-  }
+  if (wedding.status === "draft" && !(await isOwn(wedding.id))) notFound();
+  return wedding;
+});
+
+const isOwn = async (weddingId: string) => Boolean(await getUser()) && (await getMyWedding())?.id === weddingId;
+
+/** Why this visitor must stop at the door, or null when they may come in. */
+export const stoppedBy = cache(async (slug: string): Promise<"closed" | "password" | null> => {
+  const wedding = await findWedding(slug);
+  if (wedding.status === "closed") return (await isOwn(wedding.id)) ? null : "closed";
+  const lock = await getLock(wedding.id);
+  if (!lock || (await hasDoorPass(lock)) || (await getGuest(wedding.id)) || (await isOwn(wedding.id))) return null;
+  return "password";
+});
+
+/** A wedding page for a visitor who may see it. Anyone else is sent to the door. */
+export const loadWedding = cache(async (slug: string) => {
+  const wedding = await findWedding(slug);
+  if (await stoppedBy(slug)) redirect(`/wedding/${slug}/door`);
   return wedding;
 });
 

@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { siteUrl } from "@/lib/env";
-import { PhotoError, removePhoto, savePhoto } from "@/lib/photo-store";
+import { setLock } from "@/lib/page-lock";
+import { PhotoError, removeAllPhotos, removePhoto, savePhoto } from "@/lib/photo-store";
 import { tooManyTries } from "@/lib/rate-limit";
-import { requireUser, requireWedding } from "@/lib/session";
+import { getMyWedding, requireUser, requireWedding } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -172,4 +173,62 @@ export async function publishWedding(_: SaveState, form: FormData): Promise<Save
   }
   revalidatePath("/dashboard", "layout");
   return { saved: true };
+}
+
+export async function savePagePassword(_: SaveState, form: FormData): Promise<SaveState> {
+  const wedding = await requireWedding("/dashboard/wedding");
+  const off = form.get("off") === "yes";
+  const password = String(form.get("password") ?? "").trim();
+  if (!off && (password.length < 6 || password.length > 60)) return { error: "Use 6 to 60 letters or numbers." };
+  try {
+    await setLock(wedding.id, off ? null : password);
+  } catch (error) {
+    console.error("Save page password failed", error);
+    return { error: GENERAL };
+  }
+  revalidatePath("/dashboard", "layout");
+  return { saved: true };
+}
+
+export async function setPageOpen(open: boolean): Promise<SaveState> {
+  await requireWedding("/dashboard/wedding");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_page_open", { p_open: open });
+  if (error) {
+    if (error.message === "no_space") return { error: PUBLISH_MESSAGES.no_space };
+    console.error("Open or close page failed", error);
+    return { error: GENERAL };
+  }
+  revalidatePath("/dashboard", "layout");
+  return { saved: true };
+}
+
+const plain = (names: string) => names.trim().replace(/\s+/g, " ").toLowerCase();
+
+export async function deleteWedding(_: SaveState, form: FormData): Promise<SaveState> {
+  const user = await requireUser("/dashboard/wedding");
+  const wedding = await requireWedding("/dashboard/wedding");
+  const names = `${wedding.first_name} and ${wedding.second_name}`;
+  if (plain(String(form.get("names") ?? "")) !== plain(names)) return { error: `Type "${names}" to confirm.` };
+  const { error } = await createAdminClient().rpc("delete_wedding", { p_user: user.id });
+  if (error) {
+    console.error("Delete wedding failed", error);
+    return { error: GENERAL };
+  }
+  await removeAllPhotos(wedding.id);
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard?deleted=1");
+}
+
+/** Removes the login itself. A wedding must be deleted first, because a partner may still need it. */
+export async function deleteAccount(): Promise<SaveState> {
+  const user = await requireUser();
+  if (await getMyWedding()) return { error: "Delete your wedding first." };
+  const { error } = await createAdminClient().auth.admin.deleteUser(user.id);
+  if (error) {
+    console.error("Delete account failed", error);
+    return { error: GENERAL };
+  }
+  await (await createClient()).auth.signOut({ scope: "local" });
+  redirect("/");
 }

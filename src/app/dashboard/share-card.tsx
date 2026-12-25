@@ -1,5 +1,6 @@
 import QRCode from "qrcode";
 import { CopyButton } from "@/components/copy-button";
+import { getLock } from "@/lib/page-lock";
 import { weddingLink, whatsappLink } from "@/lib/share";
 import type { Wedding } from "@/lib/session";
 
@@ -11,6 +12,7 @@ export async function ShareCard({ wedding }: { wedding: Wedding }) {
     errorCorrectionLevel: "M",
     color: { dark: "#6d1435", light: "#ffffff" },
   });
+  const locked = Boolean(await getLock(wedding.id));
   const onThisComputer = /^https?:\/\/(localhost|127\.)/.test(link);
 
   return (
@@ -39,6 +41,9 @@ export async function ShareCard({ wedding }: { wedding: Wedding }) {
             Open the page
           </a>
         </div>
+        {locked && (
+          <p className="text-[15px]">Your page has a password, so send it to your guests along with the link.</p>
+        )}
         {onThisComputer && (
           <p className="text-[15px]">
             WedWish is running on your own computer, so this link and QR code do not open on phones yet. Do not print

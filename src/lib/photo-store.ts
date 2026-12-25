@@ -28,3 +28,15 @@ export async function removePhoto(path: string | null) {
   const { error } = await createAdminClient().storage.from("photos").remove([path]);
   if (error) console.error("Old photo was not removed", error);
 }
+
+/** Empties a deleted wedding's photo folder. */
+export async function removeAllPhotos(weddingId: string) {
+  const store = createAdminClient().storage.from("photos");
+  for (let round = 0; round < 10; round++) {
+    const { data, error } = await store.list(weddingId, { limit: 100 });
+    if (error) return console.error("Photos of a deleted wedding could not be listed", weddingId, error);
+    if (data.length === 0) return;
+    const removed = await store.remove(data.map(({ name }) => `${weddingId}/${name}`));
+    if (removed.error) return console.error("Photos of a deleted wedding were not removed", weddingId, removed.error);
+  }
+}

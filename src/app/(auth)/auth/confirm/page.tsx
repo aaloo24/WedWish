@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { safePath } from "@/lib/safe-path";
 import { ConfirmForm } from "./confirm-form";
 
-export const metadata: Metadata = { title: "Confirm", referrer: "no-referrer", robots: { index: false } };
+export const metadata: Metadata = { title: "Confirm", referrer: "same-origin", robots: { index: false } };
 
 export default async function ConfirmPage({ searchParams }: PageProps<"/auth/confirm">) {
   const { token_hash, type, next } = await searchParams;

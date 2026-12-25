@@ -30,7 +30,7 @@ export default async function WeddingPage({ params }: PageProps<"/wedding/[slug]
     <>
       {!isOpen && (
         <p className="gutter bg-plum py-3 text-center font-medium text-white">
-          Only you can see this page until you publish it.{" "}
+          {wedding.status === "closed" ? "Your page is closed, so only you can see it." : "Only you can see this page until you publish it."}{" "}
           <Link href="/dashboard" className="underline">
             Back to dashboard
           </Link>
@@ -84,9 +84,12 @@ export default async function WeddingPage({ params }: PageProps<"/wedding/[slug]
         </section>
       </main>
       <footer className="gutter border-t border-line py-7">
-        <div className="mx-auto flex max-w-[1240px] justify-center">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-center gap-x-8 gap-y-3">
           <Link href="/" aria-label="Made with WedWish">
             <Logo />
+          </Link>
+          <Link href="/privacy" className="flex min-h-11 items-center font-semibold text-wine underline">
+            Privacy
           </Link>
         </div>
       </footer>

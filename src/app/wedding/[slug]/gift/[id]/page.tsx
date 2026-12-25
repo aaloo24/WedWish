@@ -34,7 +34,7 @@ export default async function ReservePage({ params, searchParams }: PageProps<"/
     <GuestShell slug={slug} names={`${wedding.first_name} & ${wedding.second_name}`}>
       <div className="grid overflow-hidden rounded-3xl bg-card shadow-lift sm:grid-cols-2">
         <div className={gift.state === "taken" && gift.kind === "single" ? "opacity-40" : ""}>
-          <GiftPicture path={gift.image_path} title={gift.title} />
+          <GiftPicture gift={gift} />
         </div>
         <div className="grid content-center gap-2 p-6">
           <h1 className="text-[28px] [overflow-wrap:anywhere]">{gift.title}</h1>
@@ -74,7 +74,7 @@ export default async function ReservePage({ params, searchParams }: PageProps<"/
                 {similar.map((item) => (
                   <li key={item.id}>
                     <Link href={`/wedding/${slug}/gift/${item.id}`} className="block overflow-hidden rounded-2xl bg-[#ffeee4]">
-                      <GiftPicture path={item.image_path} title={item.title} />
+                      <GiftPicture gift={item} />
                       <span className="grid gap-0.5 p-3 font-semibold [overflow-wrap:anywhere]">
                         {item.title}
                         <span>{rupees(item.price ?? 0)}</span>

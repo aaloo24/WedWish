@@ -55,7 +55,7 @@ export default async function MyGiftsPage({ params, searchParams }: PageProps<"/
   }
 
   const admin = createAdminClient();
-  const [{ data: bookings, error }, money] = await Promise.all([
+  const [{ data: bookings, error }, money, thanks] = await Promise.all([
     admin
       .from("reservations")
       .select("id,gift_id,status,expires_at")
@@ -63,14 +63,16 @@ export default async function MyGiftsPage({ params, searchParams }: PageProps<"/
       .order("created_at", { ascending: false })
       .returns<Booking[]>(),
     loadMyMoney(wedding.id, guest.id),
+    admin.from("thank_yous").select("note").eq("guest_id", guest.id).maybeSingle<{ note: string }>(),
   ]);
+  if (thanks.error) throw new Error(`Could not load your gifts: ${thanks.error.message}`);
   if (error) throw new Error(`Could not load your gifts: ${error.message}`);
   const gifts = bookings.length
     ? await admin
         .from("gifts")
-        .select("id,title,price,product_url,image_path")
+        .select("id,title,price,product_url,image_path,art")
         .in("id", [...new Set(bookings.map((booking) => booking.gift_id))])
-        .returns<Pick<Gift, "id" | "title" | "price" | "product_url" | "image_path">[]>()
+        .returns<Pick<Gift, "id" | "title" | "price" | "product_url" | "image_path" | "art">[]>()
     : { data: [], error: null };
   if (gifts.error) throw new Error(`Could not load your gifts: ${gifts.error.message}`);
   const byId = new Map((gifts.data ?? []).map((gift) => [gift.id, gift]));
@@ -95,6 +97,14 @@ export default async function MyGiftsPage({ params, searchParams }: PageProps<"/
           {notice.text}
         </p>
       )}
+      {thanks.data && (
+        <section className="grid gap-2 rounded-3xl bg-[linear-gradient(120deg,#ffd9d3,#ffe4c4)] p-6 sm:p-8">
+          <h2 className="text-2xl">
+            {wedding.first_name} and {wedding.second_name} thank you
+          </h2>
+          {thanks.data.note && <p className="[overflow-wrap:anywhere] whitespace-pre-line">{thanks.data.note}</p>}
+        </section>
+      )}
       {active.length + pledges.length + money.cash.length === 0 && (
         <div className="grid justify-items-start gap-4 rounded-3xl bg-card p-6 shadow-soft sm:p-8">
           <p>You have not chosen a gift yet.</p>
@@ -106,7 +116,7 @@ export default async function MyGiftsPage({ params, searchParams }: PageProps<"/
       <ul className="grid gap-4">
         {active.map(({ id, gift, status, expires_at }) => (
           <li key={id} className="grid overflow-hidden rounded-3xl bg-card shadow-soft sm:grid-cols-[220px_1fr]">
-            <GiftPicture path={gift.image_path} title={gift.title} />
+            <GiftPicture gift={gift} />
             <div className="grid content-center gap-3 p-5 sm:p-6">
               <h2 className="text-[22px] [overflow-wrap:anywhere]">{gift.title}</h2>
               <p className="font-semibold">About {rupees(gift.price ?? 0)}</p>

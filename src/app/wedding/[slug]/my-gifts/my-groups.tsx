@@ -12,7 +12,7 @@ export type MyPledge = {
   amount: number;
   show_name_to_group: boolean;
   status: PledgeStatus;
-  gift: Pick<Gift, "id" | "title" | "image_path">;
+  gift: Pick<Gift, "id" | "title" | "image_path" | "art">;
   group: GroupProgress;
   members: string[];
 };
@@ -32,7 +32,7 @@ export function MyGroup({ pledge, slug, couple, upi }: MyGroupProps) {
   return (
     <li className="overflow-hidden rounded-3xl bg-card shadow-soft">
       <div className="grid sm:grid-cols-[220px_1fr]">
-        <GiftPicture path={gift.image_path} title={gift.title} />
+        <GiftPicture gift={gift} />
         <div className="grid content-center gap-3 p-5 sm:p-6">
           <h2 className="text-[22px] [overflow-wrap:anywhere]">{gift.title}</h2>
           <p className="font-semibold">Your share: {rupees(amount)}</p>

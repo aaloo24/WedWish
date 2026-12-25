@@ -137,7 +137,12 @@ export default function HomePage() {
         </section>
       </main>
       <footer className="gutter bg-plum py-7 text-[#ffe3dc]">
-        <p className="mx-auto max-w-[1240px]">WedWish. Your dream wedding, your perfect gifts.</p>
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-8 gap-y-2">
+          <p>WedWish. Your dream wedding, your perfect gifts.</p>
+          <Link href="/privacy" className="flex min-h-11 items-center font-semibold underline">
+            Privacy
+          </Link>
+        </div>
       </footer>
     </>
   );

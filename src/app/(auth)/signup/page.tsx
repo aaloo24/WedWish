@@ -22,6 +22,13 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
           Log in
         </Link>
       </p>
+      <p className="text-sm text-soft">
+        See{" "}
+        <Link href="/privacy" className="font-semibold text-wine underline">
+          how we handle your details
+        </Link>
+        .
+      </p>
     </>
   );
 }

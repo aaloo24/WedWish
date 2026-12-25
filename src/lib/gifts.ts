@@ -9,6 +9,8 @@ export const CATEGORIES = [
   "Travel",
   "Personal",
   "Experiences",
+  "Family and kids",
+  "Savings",
   "Other",
 ] as const;
 
@@ -25,9 +27,10 @@ export type Gift = {
   price: number | null;
   product_url: string | null;
   image_path: string | null;
+  art: string | null;
 };
 
-export const GIFT_COLUMNS = "id,kind,title,description,category,priority,price,product_url,image_path";
+export const GIFT_COLUMNS = "id,kind,title,description,category,priority,price,product_url,image_path,art";
 
 export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 

@@ -9,12 +9,12 @@ async function visitorAddress() {
 }
 
 /** True when this action has been tried too often from one address or by one person (an email or account id). */
-export async function tooManyTries(action: string, person: string, perPerson = 10): Promise<boolean> {
+export async function tooManyTries(action: string, person: string, perPerson = 10, perAddress = Math.max(40, perPerson * 2)): Promise<boolean> {
   const admin = createAdminClient();
   const hour = 60 * 60;
   const limits = [
     { subject: `email:${person}`, max: perPerson },
-    { subject: `address:${await visitorAddress()}`, max: Math.max(40, perPerson * 2) },
+    { subject: `address:${await visitorAddress()}`, max: perAddress },
   ];
   const results = await Promise.all(
     limits.map(({ subject, max }) =>

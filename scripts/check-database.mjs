@@ -47,6 +47,8 @@ const RERUN = "Run supabase/migrations/0001_core.sql in the Supabase SQL Editor,
 const RERUN_PHOTOS = "Run supabase/migrations/0002_photos_and_publishing.sql in the Supabase SQL Editor, then try again.";
 const RERUN_RESERVE = "Run supabase/migrations/0003_reservations.sql in the Supabase SQL Editor, then try again.";
 const RERUN_MONEY = "Run supabase/migrations/0004_group_and_cash_gifts.sql in the Supabase SQL Editor, then try again.";
+const RERUN_IDEAS = "Run supabase/migrations/0005_gift_ideas_and_numbers.sql in the Supabase SQL Editor, then try again.";
+const RERUN_PRIVACY = "Run supabase/migrations/0006_privacy_and_thanks.sql in the Supabase SQL Editor, then try again.";
 const photos = [];
 try {
   const settings = await admin.from("settings").select("max_active_weddings,max_guests_per_wedding").maybeSingle();
@@ -128,6 +130,32 @@ try {
       "A UPI ID can be saved, and nobody can invent a payment",
       !upi.error && asServer.error?.message === "not_signed_in" && Boolean(asCouple.error) && Boolean(forgedPayment.error),
       RERUN_MONEY,
+    );
+
+    const ideas = await a.client.from("catalog_items").select("id").eq("kind", "single");
+    const firstIdea = ideas.data?.[0]?.id;
+    const once = await a.client.rpc("add_gift_idea", { p_item: firstIdea });
+    const twice = await a.client.rpc("add_gift_idea", { p_item: firstIdea });
+    report(
+      "Gift ideas are ready, and each can be added only once",
+      (ideas.data?.length ?? 0) > 20 && !once.error && twice.error?.message === "already_added",
+      RERUN_IDEAS,
+    );
+    const counted = await a.client.rpc("wedding_numbers", { p_wedding: a.id });
+    const notTheirs = await b.client.rpc("wedding_numbers", { p_wedding: a.id });
+    report("The dashboard numbers are right and private", counted.data?.gifts === 3 && notTheirs.data?.gifts === 0, RERUN_IDEAS);
+
+    const lock = await admin.from("page_locks").insert({ wedding_id: a.id, password_hash: "x".repeat(60) });
+    const peek = await a.client.from("page_locks").select("password_hash");
+    const guestList = await a.client.rpc("guest_list", { p_wedding: a.id });
+    report("Page passwords are kept secret, and the guest list works", !lock.error && Boolean(peek.error) && !guestList.error, RERUN_PRIVACY);
+    const byCouple = await a.client.rpc("delete_wedding", { p_user: users[1] });
+    const byServer = await admin.rpc("delete_wedding", { p_user: users[1] });
+    const left = await admin.from("weddings").select("id").in("id", weddings);
+    report(
+      "A wedding can be deleted, only through our server, without touching others",
+      Boolean(byCouple.error) && !byServer.error && left.data?.length === 1 && left.data[0].id === a.id,
+      RERUN_PRIVACY,
     );
   }
 } catch (error) {

@@ -10,8 +10,10 @@ const LINKS = [
   { href: "/dashboard", label: "Overview" },
   { href: "/dashboard/wedding", label: "Wedding page" },
   { href: "/dashboard/gifts", label: "Gifts" },
+  { href: "/dashboard/ideas", label: "Gift ideas" },
   { href: "/dashboard/reservations", label: "Reservations" },
   { href: "/dashboard/money", label: "Group and cash" },
+  { href: "/dashboard/guests", label: "Guests" },
   { href: "/dashboard/notifications", label: "Notifications" },
 ];
 /** The page where the couple can act on a notification. */
@@ -26,6 +28,13 @@ export function DashboardNav({ initial }: { initial: Latest }) {
   const router = useRouter();
   const [popups, setPopups] = useState<Latest["notices"]>([]);
   const known = useRef(new Set(initial.notices.map(({ id }) => id)));
+
+  // On a phone the tabs scroll sideways, so bring the current one into view.
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const here = tabs.current?.querySelector<HTMLElement>("[aria-current]");
+    if (here && tabs.current) tabs.current.scrollLeft = here.offsetLeft - 24;
+  }, [path]);
 
   // Look for new notifications while this tab is on screen, and again as soon as it returns.
   useEffect(() => {
@@ -58,7 +67,7 @@ export function DashboardNav({ initial }: { initial: Latest }) {
 
   return (
     <>
-      <nav aria-label="Dashboard" className="-mx-1 flex gap-1 overflow-x-auto px-1 py-1">
+      <nav ref={tabs} aria-label="Dashboard" className="relative -mx-1 flex gap-1 overflow-x-auto px-1 py-1">
         {LINKS.map(({ href, label }) => {
           const here = href === "/dashboard" ? path === href : path.startsWith(href);
           return (

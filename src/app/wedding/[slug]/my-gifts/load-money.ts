@@ -7,7 +7,7 @@ import type { MyPledge } from "./my-groups";
 
 type PledgeRow = Pick<MyPledge, "id" | "amount" | "show_name_to_group" | "status"> & { group_id: string; guest_id: string };
 export type MyCash = { id: string; gift_id: string; amount: number; status: "claimed" | "confirmed" | "not_received" };
-type GiftRow = Pick<Gift, "id" | "title" | "image_path">;
+type GiftRow = Pick<Gift, "id" | "title" | "image_path" | "art">;
 
 /** One guest's pledges and cash gifts. Other members appear only by name, and only if they agreed to it. */
 export async function loadMyMoney(weddingId: string, guestId: string) {
@@ -52,7 +52,7 @@ export async function loadMyMoney(weddingId: string, guestId: string) {
     ...new Set([...cash.data.map(({ gift_id }) => gift_id), ...mine.data.flatMap(({ group_id }) => byGroup.get(group_id)?.gift_id ?? [])]),
   ];
   const [gifts, names] = await Promise.all([
-    admin.from("gifts").select("id,title,image_path").in("id", giftIds).returns<GiftRow[]>(),
+    admin.from("gifts").select("id,title,image_path,art").in("id", giftIds).returns<GiftRow[]>(),
     friends.length
       ? admin
           .from("guests")

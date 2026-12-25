@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, type ReactNode } from "react";
 import { Field, FormError, SubmitButton } from "@/components/form-parts";
 import { askToReserve, reserveNow, type GuestState } from "../../actions";
@@ -39,6 +40,12 @@ export function ReserveForm({ slug, giftId, waiting = "The gift is not reserved 
       />
       <FormError>{state.error}</FormError>
       <SubmitButton>Send me the link</SubmitButton>
+      <p className="text-sm text-soft">
+        We use your name and email only for these gifts.{" "}
+        <Link href="/privacy" target="_blank" className="font-semibold text-wine underline">
+          Read about your privacy
+        </Link>
+      </p>
     </form>
   );
 }

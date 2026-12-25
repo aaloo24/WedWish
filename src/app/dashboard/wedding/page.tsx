@@ -1,11 +1,15 @@
+import { getLock } from "@/lib/page-lock";
 import { photoUrl } from "@/lib/photo-url";
 import { requireWedding } from "@/lib/session";
+import { CloseOrDelete } from "./close-or-delete";
 import { CouplePhotoForm } from "./couple-photo-form";
+import { PasswordForm } from "./password-form";
 import { UpiForm } from "./upi-form";
 import { WeddingForm } from "./wedding-form";
 
 export default async function WeddingDetailsPage() {
   const wedding = await requireWedding("/dashboard/wedding");
+  const locked = Boolean(await getLock(wedding.id));
   return (
     <div className="grid gap-7">
       <h1 className="text-[clamp(30px,4vw,44px)]">Your wedding page</h1>
@@ -29,6 +33,18 @@ export default async function WeddingDetailsPage() {
         </div>
         <UpiForm id={wedding.upi_id} name={wedding.upi_name} />
       </section>
+      <section id="password" className="grid gap-4 rounded-3xl bg-card p-6 shadow-soft sm:p-8">
+        <div className="grid gap-2">
+          <h2 className="text-[22px]">Page password</h2>
+          <p className="max-w-[44em] text-soft">
+            {locked
+              ? "A password is on. Guests type it once on each phone or computer. We cannot show it to you, so keep it written down."
+              : "Anyone with your link can open your page. Add a password if only invited guests should see it."}
+          </p>
+        </div>
+        <PasswordForm key={String(locked)} locked={locked} />
+      </section>
+      <CloseOrDelete names={`${wedding.first_name} and ${wedding.second_name}`} status={wedding.status} />
     </div>
   );
 }

@@ -1,10 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/env";
+import { securityPolicy } from "@/lib/security-policy";
 import { cookieOptions } from "@/lib/supabase/cookie-options";
 
-/** Keeps couples logged in by refreshing their login cookie, and guards the dashboard. */
+/** Keeps couples logged in, guards the dashboard, and gives every page its security policy. */
 export async function proxy(request: NextRequest) {
+  // Next.js reads the nonce from this header and puts it on its own scripts.
+  const policy = securityPolicy(btoa(crypto.randomUUID()), supabaseUrl());
+  request.headers.set("Content-Security-Policy", policy);
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(supabaseUrl(), supabasePublishableKey(), {
@@ -26,10 +30,12 @@ export async function proxy(request: NextRequest) {
     login.searchParams.set("next", request.nextUrl.pathname);
     return NextResponse.redirect(login);
   }
+  response.headers.set("Content-Security-Policy", policy);
   return response;
 }
 
-// Only pages that care about who is logged in. The landing page stays fast.
+// The landing and privacy pages are ready-made and hold no private data, so they skip this and
+// get a simpler policy in next.config.ts. Keep the two lists in step.
 export const config = {
   matcher: [
     "/dashboard/:path*",
@@ -37,6 +43,7 @@ export const config = {
     "/signup",
     "/forgot-password",
     "/new-password",
+    "/auth/:path*",
     "/invite/:path*",
     "/wedding/:path*",
   ],

@@ -22,7 +22,7 @@ export default async function ReservationsPage() {
       .order("created_at", { ascending: false })
       .limit(500)
       .returns<Booking[]>(),
-    supabase.from("gifts").select("id,title,price,image_path").returns<Pick<Gift, "id" | "title" | "price" | "image_path">[]>(),
+    supabase.from("gifts").select("id,title,price,image_path,art").returns<Pick<Gift, "id" | "title" | "price" | "image_path" | "art">[]>(),
     supabase.from("guests").select("id,name").limit(1000).returns<{ id: string; name: string }[]>(),
   ]);
   const error = bookings.error ?? gifts.error ?? guests.error;
@@ -57,7 +57,7 @@ export default async function ReservationsPage() {
             className="grid grid-cols-[96px_1fr] items-center gap-x-4 gap-y-3 rounded-3xl bg-card p-4 shadow-soft md:grid-cols-[120px_1fr_auto]"
           >
             <div className="overflow-hidden rounded-2xl">
-              <GiftPicture path={gift.image_path} title={gift.title} />
+              <GiftPicture gift={gift} />
             </div>
             <div className="grid min-w-0 gap-1">
               <h2 className="font-sans text-lg font-semibold [overflow-wrap:anywhere]">{gift.title}</h2>

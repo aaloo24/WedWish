@@ -157,7 +157,7 @@ export function GiftList({ gifts, slug, isOpen }: { gifts: GuestGift[]; slug: st
           {shown.map((gift) => (
             <li key={gift.id} className="flex flex-col overflow-hidden rounded-[20px] bg-card shadow-soft">
               <div className={gift.state === "taken" ? "opacity-40" : ""}>
-                <GiftPicture path={gift.image_path} title={gift.title} />
+                <GiftPicture gift={gift} />
               </div>
               <div className="flex flex-1 flex-col gap-2 p-3.5 sm:p-4">
                 <h3 className="font-sans text-[17px] leading-snug font-semibold [overflow-wrap:anywhere]">{gift.title}</h3>

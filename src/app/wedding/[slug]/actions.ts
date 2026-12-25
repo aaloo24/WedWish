@@ -7,9 +7,10 @@ import { rupees, type GuestGift } from "@/lib/gifts";
 import { readAmount } from "@/lib/upi";
 import { deliverLink, guestLink } from "@/lib/deliver-link";
 import { forgetGuest, getGuest, guestSession, rememberGuest } from "@/lib/guest-session";
+import { getLock, giveDoorPass, opensLock } from "@/lib/page-lock";
 import { tooManyTries } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { loadGifts, loadWedding } from "./load";
+import { findWedding, loadGifts, loadWedding } from "./load";
 
 export type GuestState = {
   error?: string;
@@ -50,6 +51,25 @@ async function readPledge(gift: GuestGift | undefined, text: string, mine = 0): 
   if (amount > room) return { error: `Only ${rupees(room)} is still needed. Please enter that or less.` };
   if (amount < Math.min(100, room)) return { error: `Please pledge at least ${rupees(Math.min(100, room))}.` };
   return { amount };
+}
+
+export async function openDoor(slug: string, _: GuestState, form: FormData): Promise<GuestState> {
+  const wedding = await findWedding(slug);
+  try {
+    const lock = await getLock(wedding.id);
+    if (lock) {
+      // Many guests may share one address, such as the wi-fi at a family home.
+      if (await tooManyTries("page-password", wedding.id, 1000, 100)) return { error: TOO_MANY };
+      if (!(await opensLock(lock, field(form, "password").slice(0, 200)))) {
+        return { error: "That password does not match. Check the message or invitation from the couple." };
+      }
+      await giveDoorPass(slug, lock);
+    }
+  } catch (error) {
+    console.error("Page password check failed", error);
+    return { error: GENERAL };
+  }
+  redirect(`/wedding/${slug}`);
 }
 
 /** First visit: we need a name, and an email that really belongs to them. */
@@ -116,7 +136,8 @@ export async function askForMyGifts(slug: string, _: GuestState, form: FormData)
 
 /** Runs only when the guest presses the button, because email scanners open links by themselves. */
 export async function openGuestLink(slug: string, token: string): Promise<GuestState> {
-  const wedding = await loadWedding(slug);
+  // A private link is proof enough, so it also works on a page with a password.
+  const wedding = await findWedding(slug);
   let next = "";
   try {
     const { data, error } = await createAdminClient().rpc("use_guest_link", { p_wedding: wedding.id, p_token: token });
