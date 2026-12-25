@@ -1,0 +1,32 @@
+# Secrets: never upload these
+.env
+.env.*
+.env.local
+.env.example
+
+# Installed packages
+node_modules/
+
+# Build output
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Netlify and Supabase local files
+.netlify/
+supabase/.temp/
+supabase/.branches/
+
+# Test output
+playwright-report/
+test-results/
+
+# Logs and system files
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
